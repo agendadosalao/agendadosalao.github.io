@@ -316,7 +316,7 @@ function del(col,id){
 }
 function saveConfig(){ if(fb){fb.collection('meta').doc('config').set(S.config);publicar()} persist(); render(); }
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-let auth=null,salaoAtivo=true,contaEmail='';
+let auth=null,salaoAtivo=true,contaEmail='',metaPronto=true;
 // foto/logo do salão: o dono coloca pelo painel (admin.html); fica guardada no aparelho para a tela do PIN
 let LOGO='';try{LOGO=localStorage.getItem('salaoMural_logo')||''}catch(e){}
 function aplicaLogo(){[['#loginLogo','#loginIc'],['#hLogo',null]].forEach(([i,ic])=>{const im=$(i);if(!im)return;if(LOGO){if(im.getAttribute('src')!==LOGO)im.src=LOGO;im.classList.remove('hide')}else im.classList.add('hide');if(ic)$(ic).classList.toggle('hide',!!LOGO)})}
@@ -344,10 +344,10 @@ async function conectar(){
     fb=db.collection('saloes').doc(SID);
     // começa do zero: nada do aparelho mistura com a nuvem
     COLS.forEach(c=>S[c]=[]);
-    S.config={nome:'Salão',pinGerente:'1234',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
+    metaPronto=false;S.config={nome:'Salão',pinGerente:'',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
     let temMeta=false;const pronto=new Set();
     fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;setLogo(x.foto||'');if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
-    fb.collection('meta').doc('config').onSnapshot(d=>{if(d.exists){temMeta=true;S.config=Object.assign(S.config,d.data(),{exemplo:false})}pronto.add('meta');render()});
+    fb.collection('meta').doc('config').onSnapshot(d=>{if(d.exists){temMeta=true;S.config=Object.assign(S.config,d.data(),{exemplo:false})}metaPronto=true;pronto.add('meta');render()});
     COLS.forEach(c=>fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());
       if(!pronto.has(c)){pronto.add(c);if(pronto.size===COLS.length+1&&salaoAtivo){S.ags.filter(a=>a.data>=hoje()).forEach(a=>espelho(a));publicar()}}
       render()},err=>{$('#sync').textContent='Sem permissão'}));
@@ -385,11 +385,19 @@ function renderLogin(){
   $('#pinDots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('');
   $('#pad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-k="${k}">${k}</button>`:'<span></span>').join('');
 }
-$('#who').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;pickWho=b.dataset.w;pinBuf='';$('#loginMsg').textContent='Digite seu PIN de 4 números';renderLogin()});
+const criarPin=()=>pickWho==='g'&&!S.config.pinGerente;let pinNovo='';
+$('#who').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;pickWho=b.dataset.w;pinBuf='';pinNovo='';
+  $('#loginMsg').textContent=pickWho==='g'&&!metaPronto?'Carregando…':criarPin()?'Primeiro acesso: crie o PIN da gerência (4 números)':'Digite seu PIN de 4 números';renderLogin()});
 $('#pad').addEventListener('click',e=>{
   const b=e.target.closest('[data-k]');if(!b)return;
   if(!pickWho){$('#loginMsg').textContent='Primeiro toque no seu nome';return}
   const k=b.dataset.k; pinBuf=k==='⌫'?pinBuf.slice(0,-1):(pinBuf+k).slice(0,4); renderLogin();
+  if(pickWho==='g'&&!metaPronto){$('#loginMsg').textContent='Carregando… tente em 2 segundos';pinBuf='';renderLogin();return}
+  if(pinBuf.length===4&&criarPin()){
+    if(!pinNovo){pinNovo=pinBuf;pinBuf='';$('#loginMsg').textContent='Repita o PIN para confirmar';setTimeout(renderLogin,250);return}
+    if(pinBuf!==pinNovo){pinNovo='';pinBuf='';$('#loginMsg').textContent='Os PINs não batem. Crie de novo';setTimeout(renderLogin,350);return}
+    S.config.pinGerente=pinBuf;saveConfig();pinNovo='';
+  }
   if(pinBuf.length===4){
     const okPin=pickWho==='g'?S.config.pinGerente:(prof(pickWho)||{}).pin;
     if(pinBuf===String(okPin)){ME=pickWho==='g'?{tipo:'g'}:{tipo:'p',id:pickWho};try{localStorage.setItem(SKEY,JSON.stringify(ME))}catch(e){};pinBuf='';pickWho=null;tab='mural';render()}

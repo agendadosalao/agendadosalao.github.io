@@ -78,7 +78,7 @@ service cloud.firestore {
       // Todo o resto (agenda, clientes, caixa, comissões, mural, equipe, serviços, ajustes): só a equipe do salão
       match /{col}/{doc} {
         allow read: if membro(sid) || admin();
-        allow write: if membro(sid) && ativo(sid);
+        allow write: if (membro(sid) && ativo(sid)) || admin();
       }
     }
   }

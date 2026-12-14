@@ -41,6 +41,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500}
 .sal .t{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sal .t b{font-size:18px;flex:1}
 .pill{font-size:12px;font-weight:700;color:#fff;padding:3px 10px;border-radius:999px;background:var(--c)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lk{background:none;border:0;padding:4px 2px;color:var(--rose);font-weight:700;cursor:pointer;text-decoration:underline;font-size:13px}
 .logo{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--blush);border:1px solid var(--line);flex:none;display:grid;place-items:center;font-family:"Playfair Display",Georgia,serif;font-size:22px;color:var(--mute)}
 .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 #login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--berry);color:#fff}
@@ -99,7 +100,7 @@ let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('h
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 const slug=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 const linkCli=c=>(location.hostname==='agendadosalao.github.io'||location.hostname.endsWith('.web.app')?location.origin+'/'+encodeURIComponent(c):new URL('cliente.html?s='+encodeURIComponent(c),location.href).href);
-let auth,db,lista=[],busca='';
+let auth,db,lista=[],busca='',pins={},pinSub={},verPin={};
 
 async function iniciar(){
   if(!FIREBASE_CONFIG){$('#semCfg').classList.remove('hide');return}
@@ -113,7 +114,9 @@ async function iniciar(){
     const a=await db.collection('admins').doc(u.uid).get().catch(()=>null);
     if(!a||!a.exists){$('#msg').textContent='Esta conta não é de administrador. Seu UID: '+u.uid;await auth.signOut();return}
     $('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=u.email;
-    db.collection('saloes').onSnapshot(q=>{lista=q.docs.map(d=>({id:d.id,...d.data()}));desenha()},()=>toast('Sem permissão para listar salões'));
+    db.collection('saloes').onSnapshot(q=>{lista=q.docs.map(d=>({id:d.id,...d.data()}));
+      lista.forEach(s=>{if(pinSub[s.id])return;pinSub[s.id]=db.collection('saloes').doc(s.id).collection('meta').doc('config').onSnapshot(d=>{pins[s.id]=(d.exists&&d.data().pinGerente)||'';desenha()},()=>{})});
+      desenha()},()=>toast('Sem permissão para listar salões'));
   });
 }
 function desenha(){
@@ -125,6 +128,7 @@ function desenha(){
     <div class="sal" style="--c:${cor}">
       <div class="t">${s.foto?`<img class="logo" src="${esc(s.foto)}" alt="">`:`<span class="logo">${esc((s.nome||'?')[0])}</span>`}<b>${esc(s.nome)}</b><span class="pill">${!s.ativo?'Suspenso':vencido?'Vencido':'Ativo'}</span></div>
       <div class="small muted">Entra com o código <b>${esc(s.id)}</b>${s.contato?' · contato: '+esc(s.contato):''}</div>
+      <div class="small">PIN da gerência: ${pins[s.id]===undefined?'…':pins[s.id]?`<b>${verPin[s.id]?esc(pins[s.id]):'••••'}</b> <button class="lk" data-vp="${esc(s.id)}">${verPin[s.id]?'esconder':'mostrar'}</button> · <button class="lk" data-zp="${esc(s.id)}">zerar</button>`:'<i>ainda não criado — a dona cria no primeiro acesso</i>'}</div>
       <label class="small">Pago até<input type="date" value="${esc(s.vence||'')}" data-vence="${esc(s.id)}"></label>
       <div class="row">
         ${s.ativo?`<button class="btn red" data-sus="${esc(s.id)}">Suspender</button>`:`<button class="btn green" data-at="${esc(s.id)}">Reativar</button>`}
@@ -163,6 +167,9 @@ $('#fN').addEventListener('submit',async e=>{e.preventDefault();
 });
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
+    if(d.vp){verPin[d.vp]=!verPin[d.vp];desenha();return}
+    if(d.zp){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='toque de novo para zerar';return}
+      await db.collection('saloes').doc(d.zp).collection('meta').doc('config').set({pinGerente:''},{merge:true});toast('PIN zerado. A dona cria um novo no próximo acesso.');return}
     if(d.sus){await db.collection('saloes').doc(d.sus).update({ativo:false});toast('Salão suspenso')}
     if(d.at){await db.collection('saloes').doc(d.at).update({ativo:true});toast('Salão reativado')}
     if(d.mes){const s=lista.find(x=>x.id===d.mes);const base=s.vence&&s.vence>hoje()?s.vence:hoje();const [y,m,dd]=base.split('-').map(Number);const n=new Date(y,m,dd);
