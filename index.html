@@ -110,13 +110,15 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
 .sec-h h2{font-size:32px}
 </style>
 <div id="app" class="hide">
-  <header class="top"><div class="in">
+  <header class="top"><div class="luzes" id="luzes"></div><div class="in">
     <img id="hLogo" class="hide" alt="">
     <h1 id="hNome">Mural do Salão</h1>
     <span class="sync" id="sync">Neste aparelho</span>
+    <a class="ajuda hide" id="ajudaBtn" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg><span>Ajuda</span></a>
     <button class="me" id="meBtn" title="Sair"><span class="av" id="meAv"></span><span id="meNome"></span></button>
   </div></header>
   <div id="planoAviso"></div>
+  <div id="neve" aria-hidden="true"></div>
   <div id="susp" class="hide">O acesso deste salão está suspenso. Dá para ver os dados, mas não salvar nada. Fale com o suporte para reativar.</div>
   <main id="view"></main>
   <nav class="bot" id="nav"></nav>
@@ -234,6 +236,27 @@ label.l{display:grid;gap:4px;font-size:14px;font-weight:500}
 .pl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;text-align:left;border:2px solid var(--line);border-radius:18px;padding:14px;background:var(--card);cursor:pointer;font:inherit;color:inherit}
 .pl.on{border-color:var(--rose);background:var(--blush);box-shadow:0 0 0 3px #d0457a33}.pl .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:#fff}.pl.on .ck{background:var(--rose);border-color:var(--rose)}
 .pl b{font-size:18px}.pl .pv{font-weight:700;font-size:17px;white-space:nowrap}.pl .sug{grid-column:2/-1;font-size:12px;font-weight:700;color:var(--rose)}
+.ajuda{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:linear-gradient(135deg,#3be07a,#1fae55);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap;box-shadow:0 0 0 2px #ffffff33,0 0 18px #25d36688;animation:ajudaGlow 2.6s ease-in-out infinite;flex:none}
+@keyframes ajudaGlow{0%,100%{box-shadow:0 0 0 2px #ffffff33,0 0 10px #25d36655}50%{box-shadow:0 0 0 2px #ffffff55,0 0 24px #25d366cc}}
+@media (max-width:560px){#sync{display:none}#meNome{display:none}.me{padding:6px;position:relative}body.online .me::after{content:'';position:absolute;right:2px;bottom:4px;width:11px;height:11px;border-radius:50%;background:#2fd37a;border:2px solid var(--berry)}.ajuda{padding:0 12px}}
+.planoBar.vipBar{background:linear-gradient(135deg,#c2362f,#d0457a 60%,#7a1f4a);font-size:16px;padding:14px 16px}
+.planoBar.vipBar .dn{font-family:"Playfair Display",Georgia,serif;font-size:30px;line-height:1;margin-right:2px}
+/* ---------- tema de Natal ---------- */
+.luzes{display:none}
+body.natal header.top{position:relative;padding-top:40px;background:linear-gradient(180deg,#4a0f2c,var(--berry))}
+body.natal .luzes{display:block;position:absolute;left:0;right:0;top:0;height:40px;overflow:hidden;pointer-events:none}
+.luzes svg{position:absolute;inset:0;width:100%;height:40px}
+.luzes i{position:absolute;top:var(--y);width:12px;height:17px;margin-left:-6px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:pisca 1.8s ease-in-out infinite;animation-delay:var(--d)}
+.luzes i::before{content:'';position:absolute;top:-4px;left:3px;width:6px;height:5px;border-radius:2px;background:#2b3a2b}
+@keyframes pisca{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.45;filter:brightness(.7);box-shadow:0 0 3px var(--c)}}
+#neve{display:none}
+body.natal #neve{display:block;position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#neve b{position:absolute;top:-10px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);animation:cai var(--t) linear infinite;animation-delay:var(--d)}
+@keyframes cai{to{transform:translate(var(--v),105vh)}}
+body.natal #pill{background:radial-gradient(circle at 35% 30%,#ff8a8a,#d4202a 55%,#8e0f16);box-shadow:0 4px 16px #d4202a77}
+body.natal #pill::before{content:'';position:absolute;top:-7px;left:50%;width:12px;height:8px;margin-left:-6px;border-radius:3px 3px 1px 1px;background:linear-gradient(#ffe08a,#c9971f)}
+.natalCard{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#9b1c1c,#c62828);color:#fff;border-radius:20px;padding:14px 16px;margin-bottom:16px;box-shadow:0 8px 22px #9b1c1c44}
+.natalCard .ar{font-size:38px;line-height:1}.natalCard b{font-size:17px}.natalCard .lk{color:#ffd1d1;background:none;border:0;padding:4px 0;font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px}
 .planoBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:var(--gold);color:#fff;padding:12px 16px;font-weight:700;text-align:center}.planoBar.fim{background:var(--bad)}.planoBar a{color:#fff;background:#ffffff2e;border-radius:999px;padding:6px 14px;text-decoration:none;white-space:nowrap}
 .cb{position:relative}.cbl{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 10px 30px #2b152133}
 .cbl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:16px}.cbl button:hover{background:var(--blush)}.cbl [data-novo]{color:var(--rose);font-weight:700}
@@ -450,6 +473,8 @@ function render(){
   moverPill();requestAnimationFrame(()=>{const p=$('#pill');if(p)p.style.transition=''});
   ({mural:vMural,agenda:vAgenda,pedidos:vPedidos,clientes:vClientes,servicos:vServicos,painel:vPainel})[tab]();
   $('#planoAviso').innerHTML=planoBar();
+  {const n=String(SUPORTE_WHATS||'').replace(/\D/g,''),a=$('#ajudaBtn');a.classList.toggle('hide',!n);if(n)a.href=`https://wa.me/55${n}?text=${encodeURIComponent('Olá! Uso o app de agenda no salão '+S.config.nome+' e preciso de ajuda:')}`}
+  document.body.classList.toggle('online',!!fb);montaNatal();
   checaFeriado();checaPlano();checaBackup();
 }
 function moverPill(){const b=$('#nav .on .ic'),p=$('#pill');if(!b||!p)return;const n=$('#nav').getBoundingClientRect(),r=b.getBoundingClientRect();p.style.transform=`translate(${r.left-n.left}px,${r.top-n.top-10}px)`}
@@ -465,7 +490,7 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
   const p=$('#pill');p.classList.remove('brilho');void p.offsetWidth;p.classList.add('brilho');
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)faiscas(ic);
   try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}tab=b.dataset.tab;try{history.replaceState(null,'','#'+tab)}catch(err){}render();scrollTo(0,0)});
-$('#meBtn').addEventListener('click',()=>modal('Sair?',`<p>Você está como <b>${esc(meNome())}</b>.</p><div class="row"><button class="btn" id="sairOk">Sair</button><button class="btn ghost" data-close>Ficar</button></div>`,()=>{$('#sairOk').onclick=()=>{ME=null;try{localStorage.removeItem(SKEY)}catch(e){};closeM();render()}}));
+$('#meBtn').addEventListener('click',()=>modal('Sair?',`<p>Você está como <b>${esc(meNome())}</b>.</p>${epocaNatal()?`<button class="btn ghost" id="natalTg" style="width:100%;margin-bottom:12px">🎄 Tema de Natal: ${natalLigado()?'ligado · desligar':'desligado · ligar'}</button>`:''}<div class="row"><button class="btn" id="sairOk">Sair</button><button class="btn ghost" data-close>Ficar</button></div>`,()=>{const tg=$('#natalTg');if(tg)tg.onclick=()=>{closeM();setNatal(!natalLigado())};$('#sairOk').onclick=()=>{ME=null;try{localStorage.removeItem(SKEY)}catch(e){};closeM();render()}}));
 const exTag=()=>S.config.exemplo?'<p class="small muted">Dados de exemplo — apague em Painel › Dados da Empresa quando for usar de verdade.</p>':'';
 
 /* ---------- MURAL ---------- */
@@ -486,7 +511,7 @@ function vMural(){
   const acts=n=>{const pode=isG()||n.autor===meNome(),vi=(n.vistos||[]).includes(meNome());return`<div class="acts"><button data-ciente="${esc(n.id)}">${vi?'✓ Ciente':'Marcar ciente'}</button>${pode?`<button data-apagar="${esc(n.id)}">Apagar</button>`:''}</div>`};
   $('#view').innerHTML=`
   <div class="sec-h"><h2>Mural da equipe</h2><span class="muted">${esc(fmtD(t))}</span></div>
-  ${vipCard()}
+  ${natalCard()}
   ${pedBar()}
   ${lembCard()}
   ${exTag()}
@@ -901,6 +926,20 @@ function checaBackup(){
 const diasPlano=()=>plano.vence?Math.round((pdate(plano.vence)-pdate(hoje()))/864e5):null;
 const nomePlano=()=>plano.tipo==='teste'?'teste grátis':'plano';
 const dataBr=s=>s.split('-').reverse().join('/');
+/* ---------- tema de Natal (1/dez a 6/jan; dá para desligar e usar o padrão) ---------- */
+const epocaNatal=()=>{const d=new Date(),m=d.getMonth()+1,dd=d.getDate();return m===12||(m===1&&dd<=6)};
+const natalLigado=()=>{if(!epocaNatal())return false;try{return localStorage.getItem('salaoMural_natal')!=='off'}catch(e){return true}};
+function montaNatal(){const on=natalLigado();document.body.classList.toggle('natal',on);
+  if(!on){$('#luzes').innerHTML='';$('#neve').innerHTML='';return}
+  const W=Math.max(innerWidth,360),n=Math.round(W/34),cores=['#ff4d4d','#ffd23f','#3ddc84','#4da3ff','#ff7ad9'];
+  if($('#luzes').dataset.w!=String(W)){$('#luzes').dataset.w=W;let path='M0 8',bs='';
+    for(let i=0;i<=n;i++){const x=i*W/n;if(i)path+=` Q ${x-W/n/2} 26 ${x} 8`;}
+    for(let i=0;i<n;i++){const x=(i+.5)*W/n;bs+=`<i style="left:${x}px;--y:17px;--c:${cores[i%5]};--d:${(i%3)*.6}s"></i>`}
+    $('#luzes').innerHTML=`<svg viewBox="0 0 ${W} 40" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#2b3a2b" stroke-width="2"/></svg>${bs}`}
+  if(!$('#neve').childElementCount){let h='';for(let i=0;i<28;i++){const sz=2+Math.random()*3;h+=`<b style="--x:${Math.random()*100}%;--s:${sz}px;--o:${(.25+Math.random()*.5).toFixed(2)};--t:${(9+Math.random()*10).toFixed(1)}s;--d:${(-Math.random()*18).toFixed(1)}s;--v:${(Math.random()*60-30).toFixed(0)}px"></b>`}$('#neve').innerHTML=h}}
+function setNatal(on){try{localStorage.setItem('salaoMural_natal',on?'on':'off')}catch(e){}montaNatal();render()}
+addEventListener('resize',()=>{if(natalLigado())montaNatal()});
+const natalCard=()=>natalLigado()?`<div class="natalCard"><span class="ar">🎄</span><div style="flex:1"><b>Boas festas, ${esc(S.config.nome)}!</b><div class="small">Que ${new Date().getMonth()===0?new Date().getFullYear():new Date().getFullYear()+1} venha com a agenda cheia ✨</div><button class="lk" data-natal="off">Usar o tema padrão</button></div></div>`:'';
 /* ---------- planos VIP: a dona escolhe o plano e paga no Pix ---------- */
 const PLANOS=[{id:'individual',nome:'Individual',desc:'1 profissional',mes:24.9,ano:249},{id:'salao',nome:'Salão',desc:'até 3 profissionais',mes:39.9,ano:399},{id:'maior',nome:'Salão maior',desc:'4 ou mais profissionais',mes:59.9,ano:599}];
 let COBR=null;
@@ -935,16 +974,14 @@ function pagarPlano(pk,ci){const p=PLANOS.find(x=>x.id===pk),v=precoP(pk,ci),cic
   <button class="btn ghost" id="vpVolta" style="width:100%;margin-top:10px">Trocar de plano</button>`,()=>{
     const c=$('#vpCopy');if(c)c.onclick=()=>navigator.clipboard.writeText(cod).then(()=>{c.textContent='✓ Código copiado';toast('Código Pix copiado')},()=>{$('#vpCod').select();toast('Selecione e copie o código')});
     $('#vpVolta').onclick=escolherPlano})}
-function vipCard(){if(!fb||!isG())return'';const d=diasPlano();if(d===null||(plano.tipo!=='teste'&&d>7))return'';
-  const tx=d<0?'Seu '+nomePlano()+' acabou':d===0?'Último dia do seu '+nomePlano():(d===1?'Falta 1 dia':'Faltam '+d+' dias')+' do seu '+nomePlano();
-  return`<div class="vip"><div class="dd">${d<0?'⏰':d}</div><div class="dl">${esc(tx)}</div><p>Torne-se <b>VIP</b> e continue com a agenda, o mural e o app da cliente sem parar.</p><button class="vipBtn" data-vip>👑 Quero ser VIP</button></div>`}
 function suporteLink(){const n=String(SUPORTE_WHATS||'').replace(/\D/g,'');return n?`https://wa.me/55${n}?text=${encodeURIComponent(`Olá! Quero continuar usando o app de agenda no salão ${S.config.nome} (código ${SID}).`)}`:''}
 function textoPlano(d){const np=nomePlano();
   if(d<0)return`Seu ${np} venceu em ${dataBr(plano.vence)}. Escolha seu plano VIP para continuar usando o app.`;
   if(d===0)return`Hoje é o último dia do seu ${np}. Amanhã o app pode ser bloqueado — escolha seu plano VIP para continuar.`;
   return`Seu ${np} termina em ${d} dia${d>1?'s':''} (${dataBr(plano.vence)}). Escolha seu plano VIP para continuar.`}
 function planoBar(){
-  if(!fb||!ME||!isG())return'';const d=diasPlano();if(d===null||d>7)return'';
+  if(!fb||!ME||!isG())return'';const d=diasPlano();if(d===null||(plano.tipo!=='teste'&&d>7))return'';
+  if(d>0){const l=suporteLink();return`<div class="planoBar vipBar"><span><span class="dn">${d}</span> ${d===1?'dia':'dias'} para acabar o seu ${nomePlano()} (${dataBr(plano.vence)})</span><button class="vipBtn" data-vip style="min-height:50px;font-size:17px;padding:0 24px">👑 Quero ser VIP</button></div>`}
   const l=suporteLink();
   return`<div class="planoBar ${d<=0?'fim':''}"><span>${esc(textoPlano(d))}</span><button class="lk" data-vip style="color:#fff;background:#ffffff2e;border-radius:999px;padding:6px 14px;text-decoration:none">👑 Escolher meu plano</button>${l?`<a href="${l}" target="_blank" rel="noopener">Suporte</a>`:''}</div>`}
 function checaPlano(){
@@ -1131,6 +1168,7 @@ $('#view').addEventListener('click',e=>{
   else if(c('#zerar')){confirma('Apagar agendamentos, clientes, recados e caixa?',()=>{['ags','clientes','avisos','caixa'].forEach(col=>[...S[col]].forEach(o=>del(col,o.id)));S.config.exemplo=false;saveConfig();toast('Pronto, salão zerado')})}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+document.addEventListener('click',e=>{const n=e.target.closest('[data-natal]');if(n){setNatal(n.dataset.natal==='on');toast(n.dataset.natal==='on'?'Tema de Natal ligado':'Tema padrão. Para voltar o Natal, toque no seu ícone no topo.')}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vip]');if(b&&!b.closest('#mBody'))escolherPlano()});
 document.addEventListener('change',e=>{if(e.target.id!=='bkFile')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{restaurar(JSON.parse(r.result))}catch(err){toast('Esse arquivo não é um backup do app')}};r.readAsText(f);e.target.value=''});
 document.addEventListener('input',e=>{if(e.target.id==='kW')e.target.value=maskTel(e.target.value)});
