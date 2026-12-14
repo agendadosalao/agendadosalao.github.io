@@ -474,6 +474,7 @@ function vMural(){
   $('#view').innerHTML=`
   <div class="sec-h"><h2>Mural da equipe</h2><span class="muted">${esc(fmtD(t))}</span></div>
   ${pedBar()}
+  ${lembCard()}
   ${exTag()}
   <h3 style="font-size:20px;margin-bottom:8px">${isG()?'Próximos atendimentos hoje':'Seus próximos atendimentos'} <span class="small muted" style="font-family:'DM Sans',sans-serif;font-weight:400">· segure para concluir</span></h3>
   <div class="hoje">${prox.length?prox.map(a=>{const p=prof(a.profId)||{};return`<div class="it" style="--c:${esc(p.cor)}" data-ag="${esc(a.id)}"><b>${esc(a.hora)}</b> · ${esc(p.nome)}<div>${esc(a.cliente)}</div><div class="small muted">${esc(a.servico)} · ${STATUS[a.status]}${a.pago?' · Pago':''}</div></div>`}).join(''):'<div class="muted">Nada pendente hoje.</div>'}</div>
@@ -494,6 +495,20 @@ function vMural(){
       ${(n.vistos||[]).length?`<div class="small" style="opacity:.75">Ciente: ${esc(n.vistos.join(', '))}</div>`:''}
       <div class="acts"><button data-ciente="${esc(n.id)}">${vi?'✓ Ciente':'Marcar ciente'}</button>${isG()?`<button data-fixar="${esc(n.id)}">${n.fixo?'Desafixar':'Fixar'}</button>`:''}${pode?`<button data-apagar="${esc(n.id)}">Apagar</button>`:''}</div>
     </div>`}).join('')}${urgLido.map(cardUrg).join('')}</div>`;
+}
+/* ---------- lembrete do dia anterior ---------- */
+const lembAgs=()=>{const am=addDays(hoje(),1);return S.ags.filter(a=>a.data===am&&['agendado','confirmado'].includes(a.status)&&String(a.tel||'').replace(/\D/g,'').length>=10&&(isG()||a.profId===ME.id)).sort((a,b)=>toMin(a.hora)-toMin(b.hora))};
+function lembCard(){const l=lembAgs();if(!l.length)return'';const f=l.filter(a=>!a.lembrado).length;
+  return`<div class="card lemb" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><b>🔔 Lembrar clientes de amanhã</b><span class="small muted">${f?f+' falta'+(f>1?'m':''):'✓ todas lembradas'}</span></div>
+  ${l.map(a=>{const p=prof(a.profId)||{};return`<div class="li"><span class="av" style="background:${esc(p.cor||'var(--rose)')}">${esc((a.cliente||'?')[0])}</span><div class="g"><b>${esc(a.hora)} · ${esc(a.cliente)}</b><div class="small muted">${esc(a.servico)} · ${esc(p.nome||'')}</div></div>${a.lembrado?'<span class="small" style="color:#2fb08a;font-weight:700">✓ Lembrada</span>':`<button class="btn" data-lemb="${esc(a.id)}">Lembrar</button>`}</div>`}).join('')}</div>`}
+function lembrar(a){
+  modal('Lembrete do horário',`<p style="margin:-6px 0 14px">${esc(a.cliente)} · ${esc(a.servico)}<br><b>${esc(fmtD(a.data))} às ${esc(a.hora)}</b> com ${esc((prof(a.profId)||{}).nome||'')}</p>
+  <div class="small muted" style="margin-bottom:6px">Mensagem que vai para a cliente:</div><div class="card small" style="margin-bottom:14px;white-space:pre-wrap">${esc(waMsg(a,'lembrete'))}</div>
+  ${waBtn(a,'lembrete','Enviar lembrete no WhatsApp')}
+  <button class="btn ghost" id="lembJa" style="width:100%;margin-top:10px">Já lembrei de outro jeito</button>`,()=>{
+    const marca=()=>{const o=S.ags.find(x=>x.id===a.id);if(o&&!o.lembrado)save('ags',{...o,lembrado:true})};
+    $('#mBody .wabtn').addEventListener('click',()=>setTimeout(()=>{closeM();marca()},300));
+    $('#lembJa').onclick=()=>{closeM();marca();toast('Marcada como lembrada')}});
 }
 function quando(ts){const m=Math.round((Date.now()-ts)/6e4);if(m<1)return'agora';if(m<60)return m+' min';const h=Math.round(m/60);if(h<24)return h+' h';const d=new Date(ts);return d.getDate()+' '+MESES[d.getMonth()]}
 
@@ -574,6 +589,7 @@ function agForm(a){
       const s=S.servicos.find(x=>x.id===$('#aSv').value)||(svNovo&&svNovo.id===$('#aSv').value?svNovo:{});
       const vm=$('#aVl').value.trim(),pg=$('#aPg').checked;
       const o={...a,cliente:$('#aCli').value.trim(),tel:$('#aTel').value.replace(/\D/g,''),servicoId:s.id||'',servico:s.nome||a.servico||'Serviço',profId:$('#aPr').value,data:$('#aDt').value,hora:$('#aHr').value,dur:+$('#aDu').value||30,valor:vm!==''?+vm:+s.preco||0,valorManual:vm!=='',pago:pg,forma:pg?$('#aFm').value:'',obs:$('#aOb').value.trim(),status:st};
+      if(o.data!==a.data||o.hora!==a.hora)o.lembrado=false;
       const conf=S.ags.find(x=>x.id!==o.id&&x.profId===o.profId&&x.data===o.data&&!['cancelado','faltou'].includes(x.status)&&toMin(x.hora)<toMin(o.hora)+o.dur&&toMin(o.hora)<toMin(x.hora)+(+x.dur||30));
       const fim=()=>{save('ags',o);if(o.cliente&&!S.clientes.some(c=>c.nome.toLowerCase()===o.cliente.toLowerCase()))save('clientes',{id:uid(),nome:o.cliente,tel:o.tel,obs:''});closeM();
         const mudou=n||o.data!==a.data||o.hora!==a.hora||o.profId!==a.profId;
@@ -590,6 +606,7 @@ function waMsg(a,tipo){return waMsg0(a,tipo)+comoChegar()}
 function waMsg0(a,tipo){const p=prof(a.profId)||{},nm=(a.cliente||'').split(' ')[0],q=`${fmtD(a.data)} às ${a.hora}`,s=`${a.servico} com ${p.nome||''}`;
   if(tipo==='remarcado')return`Olá ${nm}! Seu horário no ${S.config.nome} foi remarcado para ${q} — ${s}. Qualquer dúvida é só chamar 💖`;
   if(tipo==='sugestao')return`Olá ${nm}! Recebemos seu pedido no ${S.config.nome}. Aquele horário não vai dar, mas podemos ${q} — ${s}. Pode aceitar pelo app ou responder aqui 💖`;
+  if(tipo==='lembrete'){const dd=a.data===addDays(hoje(),1)?'amanhã, '+fmtD(a.data):fmtD(a.data);return`Olá ${nm}! Passando para lembrar do seu horário no ${S.config.nome}: ${dd} às ${a.hora} — ${s}. Te esperamos! Se não puder vir, é só avisar por aqui 💖`}
   if(tipo==='confirmar')return`Olá ${nm}! Passando para confirmar seu horário no ${S.config.nome}: ${q} — ${s}. Podemos confirmar? 💖`;
   return`Olá ${nm}! Seu horário no ${S.config.nome} está agendado: ${q} — ${s}${+a.valor?` (${brl(a.valor)})`:''}. Te esperamos! 💖`}
 function waBtn(a,tipo,txt){const t=String(a.tel||'').replace(/\D/g,'');if(!t)return'';return`<a class="btn wabtn" href="https://wa.me/55${t}?text=${encodeURIComponent(waMsg(a,tipo))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>${esc(txt)}</a><div class="small muted" style="text-align:center;margin-top:4px">${esc(maskTel(a.tel))}</div>`}
@@ -632,7 +649,7 @@ function remarcar(a){
   <label class="l" style="grid-column:1/-1">Profissional<select id="rPr">${S.profs.map(x=>`<option value="${esc(x.id)}" ${x.id===a.profId?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
   <div class="row" style="grid-column:1/-1"><button class="btn">Remarcar</button><button type="button" class="btn ghost" data-close>Voltar</button></div></form>`,()=>{
     $('#fRm').onsubmit=e=>{e.preventDefault();
-      const o={...a,data:$('#rDt').value,hora:$('#rHr').value,profId:$('#rPr').value,status:'agendado',remarcadoDe:`${a.data} ${a.hora}`};
+      const o={...a,data:$('#rDt').value,hora:$('#rHr').value,profId:$('#rPr').value,status:'agendado',lembrado:false,remarcadoDe:`${a.data} ${a.hora}`};
       if(o.data===a.data&&o.hora===a.hora&&o.profId===a.profId){toast('Escolha outro dia ou horário');return}
       const conf=S.ags.find(x=>x.id!==o.id&&x.profId===o.profId&&x.data===o.data&&!['cancelado','faltou'].includes(x.status)&&toMin(x.hora)<toMin(o.hora)+(+o.dur||30)&&toMin(o.hora)<toMin(x.hora)+(+x.dur||30));
       const fim=()=>{save('ags',o);const pd=a.pedidoId&&S.pedidos.find(x=>x.id===a.pedidoId);if(pd)save('pedidos',{...pd,data:o.data,hora:o.hora,profId:o.profId,remarcado:true});closeM();avisar(o,'Remarcado!','remarcado')};
@@ -1032,6 +1049,7 @@ $('#view').addEventListener('click',e=>{
   else if(b=c('[data-ciente]')){const n=S.avisos.find(x=>x.id===b.dataset.ciente);if(n){const v=new Set(n.vistos||[]);v.has(meNome())?v.delete(meNome()):v.add(meNome());save('avisos',{...n,vistos:[...v]})}}
   else if(b=c('[data-fixar]')){const n=S.avisos.find(x=>x.id===b.dataset.fixar);if(n)save('avisos',{...n,fixo:!n.fixo})}
   else if(b=c('[data-apagar]')){const id=b.dataset.apagar;confirma('Apagar este recado do mural?',()=>del('avisos',id))}
+  else if(b=c('[data-lemb]')){const a=S.ags.find(x=>x.id===b.dataset.lemb);if(a)lembrar(a)}
   else if(b=c('[data-ag]')){const a=S.ags.find(x=>x.id===b.dataset.ag);if(a)agForm(a)}
   else if(b=c('[data-slot]')){agForm();$('#aPr').value=b.dataset.p;$('#aHr').value=toH(+b.dataset.slot);$('#aDt').value=dia}
   else if(b=c('[data-fp]')){fProf=b.dataset.fp;vAgenda()}

@@ -29,7 +29,7 @@ O repositório antigo `Brunolemosxd/mural-salao` tem uma cópia dos mesmos arqui
 - `saloes/{sid}/ocupados/{agId}` → horários ocupados sem nome de cliente (espelho da agenda)
 
 ## Funcionalidades já feitas (index.html)
-Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = concluir/remarcar/cancelar, pagamento), Pedidos do app da cliente (aceitar/sugerir/recusar), Clientes, Serviços (toda a equipe edita), Painel (resumo, caixa, comissões, equipe, Dados da Empresa com % de perfil), WhatsApp com mensagem pronta + link do Google Maps, feriados nacionais/RS com pergunta na véspera, avisos de fim do teste/plano (7 dias e último dia), backup em arquivo + lembrete semanal, PIN da gerência criado no primeiro acesso, botão de suporte (`SUPORTE_WHATS`).
+Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = concluir/remarcar/cancelar, pagamento), Pedidos do app da cliente (aceitar/sugerir/recusar), Clientes, Serviços (toda a equipe edita), Painel (resumo, caixa, comissões, equipe, Dados da Empresa com % de perfil), WhatsApp com mensagem pronta + link do Google Maps, feriados nacionais/RS com pergunta na véspera, avisos de fim do teste/plano (7 dias e último dia), backup em arquivo + lembrete semanal, lembrete do horário para a cliente no dia anterior (card no Mural com WhatsApp pronto; `ags.lembrado`), PIN da gerência criado no primeiro acesso, botão de suporte (`SUPORTE_WHATS`).
 
 ## Como trabalhar
 - Antes de publicar: extrair os `<script>` e rodar `node --check`; testar com Playwright numa cópia com `FIREBASE_CONFIG = null` (viewport 390x844). Para o modo nuvem, dá para simular o Firebase com um `window.firebase` falso via `add_init_script`.
