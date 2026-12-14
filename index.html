@@ -220,6 +220,7 @@ label.l{display:grid;gap:4px;font-size:14px;font-weight:500}
 .pfFalta{width:100%;max-width:520px;text-align:left;opacity:.9}
 .pfBtn{margin-top:10px;min-height:52px;padding:0 28px;border-radius:999px;border:2px solid #ffd1e0;background:transparent;color:#ffd1e0;font-weight:700;font-size:18px;cursor:pointer}
 .pfLogoMini{width:72px;height:72px;border-radius:50%;background:var(--blush);display:grid;place-items:center;font-size:12px;color:var(--mute);overflow:hidden;flex:none}.pfLogoMini img{width:100%;height:100%;object-fit:cover}
+.feriBar{background:var(--gold);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-weight:700}.feriBar.fech{background:var(--bad)}.feriBar .lk{color:#fff}
 .cb{position:relative}.cbl{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 10px 30px #2b152133}
 .cbl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:16px}.cbl button:hover{background:var(--blush)}.cbl [data-novo]{color:var(--rose);font-weight:700}
 </style>
@@ -315,7 +316,7 @@ addEventListener('storage',e=>{if(e.key===KEY&&!fb&&e.newValue){try{const n=JSON
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let fb=null;
 function espelho(o,apagar){if(!fb)return;const r=fb.collection('ocupados').doc(o.id);if(apagar||['cancelado','faltou'].includes(o.status))r.delete();else r.set({id:o.id,profId:o.profId,data:o.data,hora:o.hora,dur:+o.dur||30})}
-let pubT;function publicar(){if(!fb)return;clearTimeout(pubT);pubT=setTimeout(()=>{const c=S.config;fb.collection('publico').doc('info').set({nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats||'',endereco:c.endereco||'',aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos.map(s=>({id:s.id,nome:s.nome,preco:+s.preco||0,dur:+s.dur||30})),profs:S.profs.map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func||''}))})},800)}
+let pubT;function publicar(){if(!fb)return;clearTimeout(pubT);pubT=setTimeout(()=>{const c=S.config;fb.collection('publico').doc('info').set({nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats||'',endereco:c.endereco||'',diasEsp:diasEspFuturos(),aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos.map(s=>({id:s.id,nome:s.nome,preco:+s.preco||0,dur:+s.dur||30})),profs:S.profs.map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func||''}))})},800)}
 function save(col,o){
   if(fb){fb.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)));if(col==='ags')espelho(o);if(col==='servicos'||col==='profs')publicar();return}
   const i=S[col].findIndex(x=>x.id===o.id); if(i<0)S[col].push(o);else S[col][i]=o; persist(); render();
@@ -433,6 +434,7 @@ function render(){
   Object.entries(cont).forEach(([k,nu])=>{const mb=nav.querySelector(`[data-tab="${k}"]`);if(!mb)return;let bd=mb.querySelector('.navbadge');if(nu){if(!bd){bd=document.createElement('span');bd.className='navbadge';mb.appendChild(bd)}bd.textContent=nu}else if(bd)bd.remove()});
   moverPill();requestAnimationFrame(()=>{const p=$('#pill');if(p)p.style.transition=''});
   ({mural:vMural,agenda:vAgenda,pedidos:vPedidos,clientes:vClientes,servicos:vServicos,painel:vPainel})[tab]();
+  checaFeriado();
 }
 function moverPill(){const b=$('#nav .on .ic'),p=$('#pill');if(!b||!p)return;const n=$('#nav').getBoundingClientRect(),r=b.getBoundingClientRect();p.style.transform=`translate(${r.left-n.left}px,${r.top-n.top-10}px)`}
 addEventListener('resize',moverPill);
@@ -495,14 +497,14 @@ function quando(ts){const m=Math.round((Date.now()-ts)/6e4);if(m<1)return'agora'
 /* ---------- AGENDA ---------- */
 const PX=2;
 function vAgenda(){
-  const ab=+S.config.abre||8,fe=+S.config.fecha||20,H=(fe-ab)*60*PX;
+  const hd=horarioDo(dia),ab=hd.abre,fe=hd.fecha,H=(fe-ab)*60*PX;
   const ps=S.profs.filter(p=>fProf==='todas'||p.id===fProf);
   const doDia=S.ags.filter(a=>a.data===dia);
   const tot=doDia.filter(a=>a.status!=='cancelado').length;
   let tc='';for(let h=ab;h<=fe;h++)tc+=`<span style="top:${(h-ab)*60*PX}px">${pad2(h)}:00</span>`;
   const nm=new Date().getHours()*60+new Date().getMinutes();
   const linha=dia===hoje()&&nm>=ab*60&&nm<=fe*60?`<div class="now" style="top:${(nm-ab*60)*PX}px"></div>`:'';
-  $('#view').innerHTML=`${pedBar()}
+  $('#view').innerHTML=`${pedBar()}${hd.nome||hd.status?`<div class="feriBar ${hd.status==='fechado'?'fech':''}">📅 ${esc(hd.nome||'Dia especial')}: ${hd.status==='fechado'?'salão fechado':hd.status==='reduzido'?`horário reduzido, das ${hd.abre}h às ${hd.fecha}h`:hd.status==='normal'?'horário normal':'ainda não definido'}${isG()?` <button class="lk" data-feri="${dia}">mudar</button>`:''}</div>`:''}
   <div class="dbar"><button class="rb" id="dPrev" aria-label="Dia anterior">‹</button><div class="d">${esc(fmtD(dia))}</div><button class="rb" id="dNext" aria-label="Próximo dia">›</button>
    <input type="date" id="dPick" value="${dia}" style="width:auto"><button class="btn ghost" id="dHoje">Hoje</button><button class="btn" id="novoAg">+ Agendar</button></div>
   <div class="row" style="margin-bottom:12px;justify-content:space-between">
@@ -809,7 +811,7 @@ function vPainel(){
   }
   if(sub==='ajustes'){
     let fbTxt='';try{fbTxt=localStorage.getItem('salaoMural_fb')||''}catch(e){}
-    h+=perfilCard()+`<div class="two"><form class="card f2" id="fCfg"><h3 style="grid-column:1/-1">Horário e acesso</h3>
+    h+=perfilCard()+feriadosCard()+`<div class="two"><form class="card f2" id="fCfg"><h3 style="grid-column:1/-1">Horário e acesso</h3>
       <label class="l">PIN da gerência<input id="gP" value="${esc(S.config.pinGerente)}" inputmode="numeric" maxlength="4" pattern="\\d{4}" required></label>
       <label class="l">Abre às<input id="gA" type="number" min="0" max="23" value="${esc(S.config.abre)}"></label>
       <label class="l">Fecha às<input id="gF" type="number" min="1" max="24" value="${esc(S.config.fecha)}"></label>
@@ -827,6 +829,63 @@ function vPainel(){
   }
   $('#view').innerHTML=h;
 }
+/* ---------- FERIADOS E DIAS ESPECIAIS ---------- */
+function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const _fer={};
+function feriadosDoAno(y){if(_fer[y])return _fer[y];const f={},add=(m,d,n)=>{f[`${y}-${pad2(m)}-${pad2(d)}`]=n};
+  add(1,1,'Confraternização Universal');add(4,21,'Tiradentes');add(5,1,'Dia do Trabalho');add(9,7,'Independência do Brasil');add(9,20,'Revolução Farroupilha (RS)');
+  add(10,12,'Nossa Senhora Aparecida');add(11,2,'Finados');add(11,15,'Proclamação da República');add(11,20,'Dia da Consciência Negra');add(12,25,'Natal');
+  const p=pascoa(y),rel=(n,nm)=>{const d=new Date(p.getFullYear(),p.getMonth(),p.getDate()+n);f[dstr(d)]=nm};
+  rel(-48,'Carnaval');rel(-47,'Carnaval');rel(-2,'Sexta-feira Santa');rel(60,'Corpus Christi');
+  return _fer[y]=f}
+const diaEsp=d=>(S.config.diasEsp||{})[d]||null;
+const feriadoEm=d=>{const e=diaEsp(d);return(e&&e.nome)||feriadosDoAno(+d.slice(0,4))[d]||''};
+function horarioDo(d){const e=diaEsp(d),n=feriadoEm(d),ab=+S.config.abre||8,fe=+S.config.fecha||20;
+  if(e&&e.status==='reduzido')return{nome:n,status:'reduzido',abre:+e.abre||ab,fecha:+e.fecha||fe};
+  return{nome:n,status:e?e.status:'',abre:ab,fecha:fe}}
+function diasEspFuturos(){const o={},t=hoje();Object.entries(S.config.diasEsp||{}).forEach(([d,v])=>{if(d>=t)o[d]=v});return o}
+let perguntouFeriado=false;
+function checaFeriado(){
+  if(!ME||!isG()||perguntouFeriado||!metaPronto||!$('#modal').classList.contains('hide'))return;
+  const am=addDays(hoje(),1),nm=feriadoEm(am),e=diaEsp(am);
+  if(!nm||(e&&e.status))return;
+  perguntouFeriado=true;setTimeout(()=>perguntaFeriado(am,true),400);
+}
+function perguntaFeriado(d,amanha){
+  const nm=feriadoEm(d)||'Dia especial',n=S.ags.filter(a=>a.data===d&&!['cancelado','faltou'].includes(a.status)).length,e=diaEsp(d)||{};
+  const ab=+S.config.abre||8,fe=+S.config.fecha||20;
+  modal(amanha?'Amanhã é feriado':'Feriado / dia especial',`<p style="margin:-6px 0 6px"><b>${esc(fmtD(d))}</b> — ${esc(nm)}</p>
+  <p class="muted" style="margin:0 0 14px">O salão vai abrir?${n?` <b style="color:var(--bad)">Já tem ${n} horário${n>1?'s':''} marcado${n>1?'s':''} nesse dia.</b>`:''}</p>
+  <div class="acs"><button class="ac can" data-fr="fechado">✕ Fechado</button><button class="ac ok" data-fr="normal" style="flex-direction:column;gap:0">✓ Horário normal<span class="small" style="font-weight:500">${ab}h às ${fe}h</span></button><button class="ac rem" data-fr="reduzido">Horário reduzido</button></div>
+  <form id="fRed" class="f2 hide" style="margin-top:14px"><label class="l">Abre às (hora)<input id="rA" type="number" min="0" max="23" value="${esc(e.abre||ab)}" required></label><label class="l">Fecha às (hora)<input id="rF" type="number" min="1" max="24" value="${esc(e.fecha||Math.min(fe,ab+5))}" required></label>
+   <div style="grid-column:1/-1"><button class="btn">Salvar horário reduzido</button></div></form>
+  <p class="small muted" style="margin-top:14px">A resposta aparece no mural para a equipe e o app da cliente já mostra só os horários certos.</p>
+  <button class="btn ghost" data-close style="width:100%">Decidir depois</button>`,()=>{
+    const salva=(status,abre,fecha)=>{
+      const de={...(S.config.diasEsp||{})};Object.keys(de).forEach(k=>{if(k<addDays(hoje(),-7))delete de[k]});
+      de[d]={nome:nm,status,...(status==='reduzido'?{abre,fecha}:{})};S.config.diasEsp=de;saveConfig();
+      const txt=status==='fechado'?`📅 ${fmtD(d)} — ${nm}: o salão vai estar FECHADO.${n?`\nAtenção: tem ${n} horário${n>1?'s':''} marcado${n>1?'s':''} nesse dia — remarcar ou avisar as clientes.`:''}`
+        :status==='reduzido'?`📅 ${fmtD(d)} — ${nm}: horário reduzido, das ${abre}h às ${fecha}h.`:`📅 ${fmtD(d)} — ${nm}: o salão abre em horário normal (${ab}h às ${fe}h).`;
+      save('avisos',{id:uid(),texto:txt,autor:meNome(),cor:3,tipo:status==='fechado'&&n?'Urgente':'Aviso',fixo:false,ts:Date.now(),vistos:[meNome()]});
+      closeM();toast('Pronto, avisado no mural');
+    };
+    $('#mBody').onclick=ev=>{const b=ev.target.closest('[data-fr]');if(!b)return;const s=b.dataset.fr;
+      if(s==='reduzido'){$('#fRed').classList.remove('hide');$('#rA').focus();return}salva(s)};
+    $('#fRed').onsubmit=ev=>{ev.preventDefault();const a=+$('#rA').value,f=+$('#rF').value;if(f<=a){toast('A hora de fechar tem que ser depois da de abrir');return}salva('reduzido',a,f)};
+  });
+}
+function feriadosCard(){
+  const t=hoje(),fim=addDays(t,90),lista=[];
+  for(let d=t;d<=fim;d=addDays(d,1)){const nm=feriadoEm(d),e=diaEsp(d);if(nm||e)lista.push([d,nm,e])}
+  return`<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Feriados e dias especiais</h3><button class="btn ghost" id="novoDiaEsp">+ Dia especial</button></div>
+  <p class="small muted">Feriados nacionais e do RS já vêm marcados. No dia anterior o app pergunta se o salão vai abrir. Feriado da cidade? Adicione em "+ Dia especial".</p>
+  <div class="list">${lista.map(([d,nm,e])=>`<div class="li"><div class="g"><b>${esc(fmtD(d))}</b><div class="small muted">${esc(nm||'Dia especial')}</div></div><span class="pst" style="background:${!e||!e.status?'var(--mute)':e.status==='fechado'?'var(--bad)':e.status==='reduzido'?'var(--gold)':'#2f8a5b'}">${!e||!e.status?'A definir':e.status==='fechado'?'Fechado':e.status==='reduzido'?`${e.abre}h–${e.fecha}h`:'Normal'}</span><button class="btn ghost" data-feri="${d}">Mudar</button></div>`).join('')||'<p class="muted">Nenhum feriado nos próximos 90 dias.</p>'}</div></div>`}
+function novoDiaEsp(){
+  modal('Novo dia especial',`<form id="fDE" class="f2"><label class="l">Dia<input id="deD" type="date" min="${hoje()}" required></label><label class="l">Nome<input id="deN" maxlength="50" placeholder="Ex.: aniversário da cidade" required></label>
+  <div class="row" style="grid-column:1/-1"><button class="btn">Continuar</button><button type="button" class="btn ghost" data-close>Fechar</button></div></form>`,()=>{
+    $('#fDE').onsubmit=e=>{e.preventDefault();const d=$('#deD').value,n=$('#deN').value.trim();S.config.diasEsp={...(S.config.diasEsp||{}),[d]:{nome:n,status:''}};perguntaFeriado(d,false)}});
+}
+
 /* ---------- DADOS DA EMPRESA ---------- */
 function suporteBtn(){const n=String(SUPORTE_WHATS||'').replace(/\D/g,'');if(!n)return'';
   return`<a class="btn wabtn" style="margin-bottom:14px" href="https://wa.me/55${n}?text=${encodeURIComponent('Olá! Uso o app de agenda no salão '+S.config.nome+' e tenho uma dúvida:')}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>Dúvidas? Fale com o suporte no WhatsApp</a>`}
@@ -925,6 +984,8 @@ $('#view').addEventListener('click',e=>{
   else if(b=c('[data-d]')){b.classList.toggle('on')}
   else if(c('#kCopy')){navigator.clipboard.writeText(linkCliente()).then(()=>toast('Link copiado'),()=>toast('Não foi possível copiar'))}
   else if(c('#editPerfil'))perfilForm();
+  else if(b=c('[data-feri]'))perguntaFeriado(b.dataset.feri,false);
+  else if(c('#novoDiaEsp'))novoDiaEsp();
   else if(c('#sairConta')){confirma('Sair da conta do salão neste aparelho? Vai precisar do e-mail e da senha para entrar de novo.',async()=>{try{await auth.signOut()}catch(err){}try{localStorage.removeItem(SKEY);localStorage.removeItem('salaoMural_logo')}catch(err){}location.reload()})}
   else if(c('#fbSave')){const v=$('#fbCfg').value.trim();try{if(v){const o=JSON.parse(v);if(!o.apiKey)throw 0;localStorage.setItem('salaoMural_fb',v)}else localStorage.removeItem('salaoMural_fb');toast(v?'Conectando…':'Desligado');if(v)conectar().then(render)}catch(err){toast('Configuração inválida')}}
   else if(c('#fbUp')){COLS.forEach(col=>(JSON.parse(localStorage.getItem(KEY)||'{}')[col]||[]).forEach(o=>save(col,o)));saveConfig();toast('Dados enviados para a nuvem')}
