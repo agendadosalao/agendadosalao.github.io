@@ -212,6 +212,14 @@ label.l{display:grid;gap:4px;font-size:14px;font-weight:500}
 .pst{font-size:12px;font-weight:700;color:#fff;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .pedbar{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-bottom:14px;padding:0 16px;border:0;border-radius:16px;background:var(--gold);color:#fff;font-weight:700;font-size:16px;cursor:pointer;text-align:left}
 .pbn{background:#fff;color:var(--gold);border-radius:999px;min-width:28px;height:28px;display:grid;place-items:center}
+.perfil{background:radial-gradient(circle at 85% 0,var(--rose),transparent 60%),var(--berry);color:#fff;border-radius:24px;padding:26px 22px;text-align:center;display:grid;gap:8px;justify-items:center;margin-bottom:16px}
+.perfil h2{font-size:38px;color:#ffd1e0}.pfTipo{font-size:19px;opacity:.9}
+.pfLogo{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid #fff}.pfSem{opacity:.8;font-size:17px;padding:8px 0}
+.pfLinha{display:flex;justify-content:space-between;width:100%;max-width:520px;font-size:18px;margin-top:10px}.pfLinha b{font-size:24px}
+.pfBarras{display:flex;gap:8px;width:100%;max-width:520px}.pfBarras i{flex:1;height:12px;border-radius:9px;background:#ffffff33}.pfBarras i.on{background:#2fd17a}
+.pfFalta{width:100%;max-width:520px;text-align:left;opacity:.9}
+.pfBtn{margin-top:10px;min-height:52px;padding:0 28px;border-radius:999px;border:2px solid #ffd1e0;background:transparent;color:#ffd1e0;font-weight:700;font-size:18px;cursor:pointer}
+.pfLogoMini{width:72px;height:72px;border-radius:50%;background:var(--blush);display:grid;place-items:center;font-size:12px;color:var(--mute);overflow:hidden;flex:none}.pfLogoMini img{width:100%;height:100%;object-fit:cover}
 .cb{position:relative}.cbl{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 10px 30px #2b152133}
 .cbl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:16px}.cbl button:hover{background:var(--blush)}.cbl [data-novo]{color:var(--rose);font-weight:700}
 </style>
@@ -245,6 +253,8 @@ const FIREBASE_CONFIG = {
   appId: "1:860418941061:web:0c3708fcc88205793689ec"
 };
 const SALAO_ID = "meu-salao";
+/* WhatsApp do suporte (aparece no topo do Painel para tirar dúvidas). Só números, com DDD. */
+const SUPORTE_WHATS = "";
 </script>
 <script>
 {
@@ -318,7 +328,7 @@ function saveConfig(){ if(fb){fb.collection('meta').doc('config').set(S.config);
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let auth=null,salaoAtivo=true,contaEmail='',metaPronto=true;
 // foto/logo do salão: o dono coloca pelo painel (admin.html); fica guardada no aparelho para a tela do PIN
-let LOGO='';try{LOGO=localStorage.getItem('salaoMural_logo')||''}catch(e){}
+let rootFoto='';let LOGO='';try{LOGO=localStorage.getItem('salaoMural_logo')||''}catch(e){}
 function aplicaLogo(){[['#loginLogo','#loginIc'],['#hLogo',null]].forEach(([i,ic])=>{const im=$(i);if(!im)return;if(LOGO){if(im.getAttribute('src')!==LOGO)im.src=LOGO;im.classList.remove('hide')}else im.classList.add('hide');if(ic)$(ic).classList.toggle('hide',!!LOGO)})}
 function setLogo(v){v=typeof v==='string'&&v.startsWith('data:image/')?v:'';if(v===LOGO)return;LOGO=v;try{v?localStorage.setItem('salaoMural_logo',v):localStorage.removeItem('salaoMural_logo')}catch(e){}aplicaLogo()}
 async function conectar(){
@@ -346,7 +356,7 @@ async function conectar(){
     COLS.forEach(c=>S[c]=[]);
     metaPronto=false;S.config={nome:'Salão',pinGerente:'',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
     let temMeta=false;const pronto=new Set();
-    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;setLogo(x.foto||'');if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
+    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
     fb.collection('meta').doc('config').onSnapshot(d=>{if(d.exists){temMeta=true;S.config=Object.assign(S.config,d.data(),{exemplo:false})}metaPronto=true;pronto.add('meta');render()});
     COLS.forEach(c=>fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());
       if(!pronto.has(c)){pronto.add(c);if(pronto.size===COLS.length+1&&salaoAtivo){S.ags.filter(a=>a.data>=hoje()).forEach(a=>espelho(a));publicar()}}
@@ -413,7 +423,7 @@ function render(){
   aplicaLogo();
   if(!ME){$('#login').classList.remove('hide');$('#app').classList.add('hide');renderLogin();return}
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
-  $('#hNome').textContent=S.config.nome;$('#susp').classList.toggle('hide',!fb||salaoAtivo);
+  setLogo(S.config.logo||rootFoto);$('#hNome').textContent=S.config.nome;$('#susp').classList.toggle('hide',!fb||salaoAtivo);
   $('#meNome').textContent=meNome();$('#meAv').textContent=meNome()[0];$('#meAv').style.background=meCor();
   const tabs=[['mural','Mural'],['agenda','Agenda'],['pedidos','Pedidos'],['clientes','Clientes'],['servicos','Serviços'],['painel','Painel']];
   const nav=$('#nav'),chave=tabs.map(t=>t[1]).join();
@@ -438,7 +448,7 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)faiscas(ic);
   try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}tab=b.dataset.tab;try{history.replaceState(null,'','#'+tab)}catch(err){}render();scrollTo(0,0)});
 $('#meBtn').addEventListener('click',()=>modal('Sair?',`<p>Você está como <b>${esc(meNome())}</b>.</p><div class="row"><button class="btn" id="sairOk">Sair</button><button class="btn ghost" data-close>Ficar</button></div>`,()=>{$('#sairOk').onclick=()=>{ME=null;try{localStorage.removeItem(SKEY)}catch(e){};closeM();render()}}));
-const exTag=()=>S.config.exemplo?'<p class="small muted">Dados de exemplo — apague em Painel › Ajustes quando for usar de verdade.</p>':'';
+const exTag=()=>S.config.exemplo?'<p class="small muted">Dados de exemplo — apague em Painel › Dados da Empresa quando for usar de verdade.</p>':'';
 
 /* ---------- MURAL ---------- */
 function vMural(){
@@ -662,7 +672,7 @@ function vPedidos(){
   const outros=S.pedidos.filter(p=>p.status!=='pendente').sort((a,b)=>(b.respondido||b.criado||0)-(a.respondido||a.criado||0)).slice(0,30);
   $('#view').innerHTML=`
   <div class="sec-h"><h2>Pedidos</h2><span class="muted">${pend.length} esperando resposta</span></div>
-  ${S.config.aceitaPedidos===false?'<p class="card small" style="border-color:var(--bad)">O app da cliente está <b>desligado</b>. Ligue em Painel › Ajustes para receber pedidos.</p>':''}
+  ${S.config.aceitaPedidos===false?'<p class="card small" style="border-color:var(--bad)">O app da cliente está <b>desligado</b>. Ligue em Painel › Dados da Empresa para receber pedidos.</p>':''}
   <p class="small muted" style="margin-top:-6px">Pedidos que as clientes fazem pelo app. Aceite para entrar na agenda.</p>
   <div class="peds">${pend.map(p=>{const pr=prof(p.profId)||{},c=ocupado(p.profId,p.data,p.hora,p.dur);return`
     <div class="ped">
@@ -673,7 +683,7 @@ function vPedidos(){
       <div class="small muted">${esc(maskTel(p.tel))}${p.obs?' · “'+esc(p.obs)+'”':''}</div>
       ${c?`<div class="small" style="color:var(--bad);font-weight:700">⚠ ${esc(pr.nome)} já tem ${esc(c.cliente)} às ${esc(c.hora)} nesse horário</div>`:''}
       <div class="acs3"><button class="ac ok" data-pok="${esc(p.id)}">✓ Aceitar</button><button class="ac rem" data-psug="${esc(p.id)}">↻ Outro horário</button><button class="ac can" data-pno="${esc(p.id)}">✕ Recusar</button></div>
-    </div>`}).join('')||'<div class="card muted">Nenhum pedido esperando. Mande o link do app para suas clientes em Painel › Ajustes.</div>'}</div>
+    </div>`}).join('')||'<div class="card muted">Nenhum pedido esperando. Mande o link do app para suas clientes em Painel › Dados da Empresa.</div>'}</div>
   ${outros.length?`<h3 style="font-size:20px;margin:22px 0 10px">Respondidos</h3><div class="list">${outros.map(p=>{const s=PST[p.status]||[p.status,'var(--mute)'],d=p.status==='sugerido'&&p.sugestao?p.sugestao:p;return`<div class="li"><div class="g"><b>${esc(p.cliente)}</b><div class="small muted">${esc(p.servico)} · ${esc(fmtD(d.data))} às ${esc(d.hora)}${p.motivo?' · '+esc(p.motivo):''}</div></div><span class="pst" style="background:${s[1]}">${esc(s[0])}</span></div>`}).join('')}</div>`:''}`;
 }
 function aceitarPed(p){
@@ -767,8 +777,8 @@ function vPainel(){
     <div class="card"><h3>Seus atendimentos concluídos</h3><div class="scroll"><table><tr><th>Data</th><th>Cliente</th><th>Serviço</th><th class="num">Comissão</th></tr>${conc.sort((a,b)=>b.data.localeCompare(a.data)).map(a=>`<tr><td>${esc(a.data.slice(8))}/${esc(a.data.slice(5,7))}</td><td>${esc(a.cliente)}</td><td>${esc(a.servico)}</td><td class="num">${brl(com(a))}</td></tr>`).join('')}</table></div></div>`;
     return;
   }
-  const subs=[['resumo','Resumo'],['caixa','Caixa'],['equipe','Equipe'],['ajustes','Ajustes']];
-  let h=`<div class="sec-h"><h2>Painel do salão</h2></div><div class="chips" style="margin-bottom:14px">${subs.map(([k,n])=>`<button class="chip ${sub===k?'on':''}" data-sub="${k}">${n}</button>`).join('')}</div>${exTag()}`;
+  const subs=[['resumo','Resumo'],['caixa','Caixa'],['equipe','Equipe'],['ajustes','Dados da Empresa']];
+  let h=`${suporteBtn()}<div class="sec-h"><h2>Painel do salão</h2></div><div class="chips" style="margin-bottom:14px">${subs.map(([k,n])=>`<button class="chip ${sub===k?'on':''}" data-sub="${k}">${n}</button>`).join('')}</div>${exTag()}`;
   if(sub==='resumo'){
     const porP=S.profs.map(p=>{const c=conc.filter(a=>a.profId===p.id);return{n:p.nome,c:p.cor,v:c.reduce((s,a)=>s+(+a.valor||0),0),x:'comissão '+brl(c.reduce((s,a)=>s+com(a),0))}}).sort((a,b)=>b.v-a.v);
     const sv={};conc.forEach(a=>{sv[a.servico]=(sv[a.servico]||0)+1});
@@ -799,16 +809,13 @@ function vPainel(){
   }
   if(sub==='ajustes'){
     let fbTxt='';try{fbTxt=localStorage.getItem('salaoMural_fb')||''}catch(e){}
-    h+=`<div class="two"><form class="card f2" id="fCfg"><h3 style="grid-column:1/-1">Salão</h3>
-      <label class="l" style="grid-column:1/-1">Nome do salão<input id="gN" value="${esc(S.config.nome)}" required></label>
+    h+=perfilCard()+`<div class="two"><form class="card f2" id="fCfg"><h3 style="grid-column:1/-1">Horário e acesso</h3>
       <label class="l">PIN da gerência<input id="gP" value="${esc(S.config.pinGerente)}" inputmode="numeric" maxlength="4" pattern="\\d{4}" required></label>
       <label class="l">Abre às<input id="gA" type="number" min="0" max="23" value="${esc(S.config.abre)}"></label>
       <label class="l">Fecha às<input id="gF" type="number" min="1" max="24" value="${esc(S.config.fecha)}"></label>
       <div style="grid-column:1/-1"><button class="btn">Salvar</button></div></form>
      <form class="card f2" id="fApp"><h3 style="grid-column:1/-1">App da cliente</h3>
       <label class="pg" style="grid-column:1/-1"><input type="checkbox" id="kAt" ${S.config.aceitaPedidos!==false?'checked':''}> Receber pedidos de agendamento pelo app</label>
-      <label class="l" style="grid-column:1/-1">Endereço do salão (vai no WhatsApp com o link do Google Maps)<input id="kE" maxlength="160" placeholder="Rua, número, bairro, cidade" value="${esc(S.config.endereco||'')}"></label>
-      <label class="l" style="grid-column:1/-1">WhatsApp do salão (aparece para a cliente)<input id="kW" type="tel" inputmode="numeric" maxlength="15" placeholder="(51) 99999-9999" value="${esc(maskTel(S.config.whats))}"></label>
       <div style="grid-column:1/-1"><div class="small muted">Dias que o salão abre</div><div class="stb" id="kD">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((d,i)=>`<button type="button" data-d="${i}" class="${(S.config.dias||[]).includes(i)?'on':''}">${d}</button>`).join('')}</div></div>
       <div style="grid-column:1/-1" class="small">Código do salão: <b>${esc(SID)}</b><br>Link para mandar às clientes:<div class="card small" style="margin-top:6px;overflow-wrap:anywhere" id="kL">${esc(linkCliente())}</div></div>
       <div class="row" style="grid-column:1/-1"><button class="btn">Salvar</button><button type="button" class="btn ghost" id="kCopy">Copiar link</button><a class="btn ghost" href="cliente.html" style="display:inline-flex;align-items:center;text-decoration:none">Abrir app da cliente</a></div></form>
@@ -819,6 +826,43 @@ function vPainel(){
       <h3 style="margin-top:18px">Começar do zero</h3><p class="small muted">Apaga os agendamentos, clientes, recados e caixa de exemplo. Mantém equipe e serviços para você editar.</p><button class="btn red" id="zerar">Limpar dados de exemplo</button></div></div>`;
   }
   $('#view').innerHTML=h;
+}
+/* ---------- DADOS DA EMPRESA ---------- */
+function suporteBtn(){const n=String(SUPORTE_WHATS||'').replace(/\D/g,'');if(!n)return'';
+  return`<a class="btn wabtn" style="margin-bottom:14px" href="https://wa.me/55${n}?text=${encodeURIComponent('Olá! Uso o app de agenda no salão '+S.config.nome+' e tenho uma dúvida:')}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>Dúvidas? Fale com o suporte no WhatsApp</a>`}
+const ITENS_PERFIL=[['Nome do salão',c=>!!(c.nome&&c.nome!=='Salão')],['Logotipo',c=>!!(c.logo||rootFoto)],['Endereço',c=>!!c.endereco],['WhatsApp do salão',c=>String(c.whats||'').replace(/\D/g,'').length>=10],['Instagram',c=>!!c.instagram]];
+function perfilCard(){
+  const c=S.config,ok=ITENS_PERFIL.map(([n,f])=>[n,f(c)]),pct=Math.round(ok.filter(x=>x[1]).length/ok.length*100),falta=ok.filter(x=>!x[1]).map(x=>x[0]),lg=c.logo||rootFoto;
+  return`<div class="perfil">
+    ${lg?`<img class="pfLogo" src="${esc(lg)}" alt="">`:'<div class="pfSem">Sem logo adicionado</div>'}
+    <h2>${esc(c.nome||'Seu salão')}</h2><div class="pfTipo">${esc(c.tipo||'Salão de beleza')}</div>
+    ${c.endereco?`<div class="small" style="opacity:.85">📍 ${esc(c.endereco)}</div>`:''}
+    <div class="pfLinha"><span>Perfil preenchido</span><b>${pct}%</b></div>
+    <div class="pfBarras">${ok.map(x=>`<i class="${x[1]?'on':''}"></i>`).join('')}</div>
+    <div class="pfFalta">${falta.length?'Falta: '+esc(falta.join(', '))+'.':'Tudo preenchido! 🎉'}</div>
+    <button class="pfBtn" id="editPerfil">✎ Editar perfil</button>
+  </div>`}
+function reduzImg(file,lado=360){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,lado/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',.85))};im.src=r.result};r.readAsDataURL(file)})}
+function perfilForm(){
+  const c=S.config;let logo=c.logo||'';
+  modal('Dados da Empresa',`<form id="fEmp" class="f2">
+   <div style="grid-column:1/-1;display:flex;align-items:center;gap:14px"><div id="eLogoV" class="pfLogoMini">${logo||rootFoto?`<img src="${esc(logo||rootFoto)}" alt="">`:'Sem logo'}</div>
+     <div class="row"><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Escolher logo<input id="eLogo" type="file" accept="image/*" class="hide"></label>${logo?'<button type="button" class="btn ghost" id="eLogoX">Remover</button>':''}</div></div>
+   <label class="l" style="grid-column:1/-1">Nome do salão<input id="eN" value="${esc(c.nome)}" required maxlength="60"></label>
+   <label class="l" style="grid-column:1/-1">Tipo de negócio<input id="eT" value="${esc(c.tipo||'Salão de beleza')}" maxlength="60" placeholder="Salão de beleza, esmalteria, barbearia…"></label>
+   <label class="l" style="grid-column:1/-1">Endereço (vai no WhatsApp com o link do Google Maps)<input id="eE" maxlength="160" placeholder="Rua, número, bairro, cidade" value="${esc(c.endereco||'')}"></label>
+   <label class="l">WhatsApp do salão<input id="eW" type="tel" inputmode="numeric" maxlength="15" placeholder="(51) 99999-9999" value="${esc(maskTel(c.whats))}"></label>
+   <label class="l">Instagram<input id="eI" maxlength="40" placeholder="@seusalao" value="${esc(c.instagram||'')}"></label>
+   <div class="row" style="grid-column:1/-1"><button class="btn">Salvar</button><button type="button" class="btn ghost" data-close>Fechar</button></div></form>`,()=>{
+    const w=$('#eW');w.oninput=()=>{w.value=maskTel(w.value)};
+    $('#eLogo').onchange=async()=>{const f=$('#eLogo').files[0];if(!f)return;try{logo=await reduzImg(f);$('#eLogoV').innerHTML=`<img src="${logo}" alt="">`}catch(err){toast('Não deu para ler essa imagem')}};
+    if($('#eLogoX'))$('#eLogoX').onclick=()=>{logo='';$('#eLogoV').innerHTML=rootFoto?`<img src="${esc(rootFoto)}" alt="">`:'Sem logo'};
+    $('#fEmp').onsubmit=e=>{e.preventDefault();const wn=w.value.replace(/\D/g,'');if(wn&&wn.length<10){toast('WhatsApp incompleto');return}
+      let ig=$('#eI').value.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/$/,'');if(ig&&!ig.startsWith('@'))ig='@'+ig;
+      Object.assign(S.config,{nome:$('#eN').value.trim(),tipo:$('#eT').value.trim(),endereco:$('#eE').value.trim(),whats:wn,instagram:ig,logo});
+      saveConfig();if(fb)fb.collection('publico').doc('marca').set({foto:logo||rootFoto||''}).catch(()=>{});
+      closeM();toast('Dados da empresa salvos')};
+  });
 }
 function prForm(p){
   const n=!p;p=p||{id:uid(),nome:'',cor:CORES[S.profs.length%CORES.length],pin:'',comissao:40,func:''};
@@ -853,9 +897,9 @@ let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove(
 document.addEventListener('submit',e=>{
   if(e.target.id==='fAv'){e.preventDefault();const tx=$('#avTx').value.trim();if(!tx)return;save('avisos',{id:uid(),texto:tx,autor:meNome(),cor:corSel,tipo:tipoSel,fixo:!!($('#avFixo')&&$('#avFixo').checked),ts:Date.now(),vistos:[]});if(tipoSel==='Urgente'){tipoSel='Recado';vMural();const u=document.querySelector('.notas .urgente');if(u)u.scrollIntoView({behavior:'smooth',block:'center'})}toast('Publicado no mural')}
   if(e.target.id==='fCx'){e.preventDefault();save('caixa',{id:uid(),tipo:$('#xT').value,desc:$('#xD').value.trim(),valor:+$('#xV').value||0,data:$('#xDt').value||hoje(),forma:$('#xF').value});toast('Lançado')}
-  if(e.target.id==='fApp'){e.preventDefault();const w=$('#kW').value.replace(/\D/g,'');if(w&&w.length<10){toast('WhatsApp incompleto');return}
-    Object.assign(S.config,{aceitaPedidos:$('#kAt').checked,whats:w,endereco:$('#kE').value.trim(),dias:[...document.querySelectorAll('#kD [data-d].on')].map(x=>+x.dataset.d)});saveConfig();toast('App da cliente salvo')}
-  if(e.target.id==='fCfg'){e.preventDefault();Object.assign(S.config,{nome:$('#gN').value.trim(),pinGerente:$('#gP').value,abre:+$('#gA').value||8,fecha:+$('#gF').value||20});saveConfig();toast('Ajustes salvos')}
+  if(e.target.id==='fApp'){e.preventDefault();
+    Object.assign(S.config,{aceitaPedidos:$('#kAt').checked,dias:[...document.querySelectorAll('#kD [data-d].on')].map(x=>+x.dataset.d)});saveConfig();toast('App da cliente salvo')}
+  if(e.target.id==='fCfg'){e.preventDefault();Object.assign(S.config,{pinGerente:$('#gP').value,abre:+$('#gA').value||8,fecha:+$('#gF').value||20});saveConfig();toast('Ajustes salvos')}
 });
 $('#view').addEventListener('click',e=>{
   const t=e.target,c=s=>t.closest(s);let b;
@@ -880,6 +924,7 @@ $('#view').addEventListener('click',e=>{
   else if(b=c('[data-goto]')){tab=b.dataset.goto;try{history.replaceState(null,'','#'+tab)}catch(err){}render();scrollTo(0,0)}
   else if(b=c('[data-d]')){b.classList.toggle('on')}
   else if(c('#kCopy')){navigator.clipboard.writeText(linkCliente()).then(()=>toast('Link copiado'),()=>toast('Não foi possível copiar'))}
+  else if(c('#editPerfil'))perfilForm();
   else if(c('#sairConta')){confirma('Sair da conta do salão neste aparelho? Vai precisar do e-mail e da senha para entrar de novo.',async()=>{try{await auth.signOut()}catch(err){}try{localStorage.removeItem(SKEY);localStorage.removeItem('salaoMural_logo')}catch(err){}location.reload()})}
   else if(c('#fbSave')){const v=$('#fbCfg').value.trim();try{if(v){const o=JSON.parse(v);if(!o.apiKey)throw 0;localStorage.setItem('salaoMural_fb',v)}else localStorage.removeItem('salaoMural_fb');toast(v?'Conectando…':'Desligado');if(v)conectar().then(render)}catch(err){toast('Configuração inválida')}}
   else if(c('#fbUp')){COLS.forEach(col=>(JSON.parse(localStorage.getItem(KEY)||'{}')[col]||[]).forEach(o=>save(col,o)));saveConfig();toast('Dados enviados para a nuvem')}
