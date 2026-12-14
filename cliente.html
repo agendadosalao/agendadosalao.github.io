@@ -184,7 +184,7 @@ function desenha(){
   if(!info){T.innerHTML='<p class="muted">Carregando o salão…</p>';return}
   ({inicio:tInicio,servico:tServico,prof:tProf,hora:tHora,dados:tDados,ok:tOk})[tela](T);
 }
-function mapaBtn(){return info.endereco?`<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(info.endereco)}" target="_blank" rel="noopener">📍 Como chegar</a><div class="small muted" style="text-align:center;margin-top:-4px">${esc(info.endereco)}</div>`:''}
+function mapaBtn(){return info.endereco?`<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((info.nome?info.nome+', ':'')+info.endereco)}" target="_blank" rel="noopener">📍 Como chegar</a><div class="small muted" style="text-align:center;margin-top:-4px">${esc(info.endereco)}</div>`:''}
 function waSalao(txt){const w=String(info.whats||'').replace(/\D/g,'');return w?`<a class="btn wa" href="https://wa.me/55${w}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Falar com o salão no WhatsApp</a>`:''}
 function tInicio(T){
   const L=me.pedidos.map(id=>peds[id]).filter(Boolean).sort((a,b)=>(b.criado||0)-(a.criado||0));

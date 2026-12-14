@@ -562,7 +562,7 @@ function agForm(a){
 
 /* ---------- toque longo: concluir / remarcar / cancelar ---------- */
 const mapsLink=e=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e);
-const comoChegar=()=>S.config.endereco?`\n\n📍 ${S.config.endereco}\nComo chegar: ${mapsLink(S.config.endereco)}`:'';
+const comoChegar=()=>S.config.endereco?`\n\n📍 ${S.config.nome} — ${S.config.endereco}\nComo chegar: ${mapsLink(S.config.nome+', '+S.config.endereco)}`:'';
 function waMsg(a,tipo){return waMsg0(a,tipo)+comoChegar()}
 function waMsg0(a,tipo){const p=prof(a.profId)||{},nm=(a.cliente||'').split(' ')[0],q=`${fmtD(a.data)} às ${a.hora}`,s=`${a.servico} com ${p.nome||''}`;
   if(tipo==='remarcado')return`Olá ${nm}! Seu horário no ${S.config.nome} foi remarcado para ${q} — ${s}. Qualquer dúvida é só chamar 💖`;
