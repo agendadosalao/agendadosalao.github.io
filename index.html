@@ -116,6 +116,7 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
     <span class="sync" id="sync">Neste aparelho</span>
     <button class="me" id="meBtn" title="Sair"><span class="av" id="meAv"></span><span id="meNome"></span></button>
   </div></header>
+  <div id="planoAviso"></div>
   <div id="susp" class="hide">O acesso deste salão está suspenso. Dá para ver os dados, mas não salvar nada. Fale com o suporte para reativar.</div>
   <main id="view"></main>
   <nav class="bot" id="nav"></nav>
@@ -221,6 +222,7 @@ label.l{display:grid;gap:4px;font-size:14px;font-weight:500}
 .pfBtn{margin-top:10px;min-height:52px;padding:0 28px;border-radius:999px;border:2px solid #ffd1e0;background:transparent;color:#ffd1e0;font-weight:700;font-size:18px;cursor:pointer}
 .pfLogoMini{width:72px;height:72px;border-radius:50%;background:var(--blush);display:grid;place-items:center;font-size:12px;color:var(--mute);overflow:hidden;flex:none}.pfLogoMini img{width:100%;height:100%;object-fit:cover}
 .feriBar{background:var(--gold);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-weight:700}.feriBar.fech{background:var(--bad)}.feriBar .lk{color:#fff}
+.planoBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:var(--gold);color:#fff;padding:12px 16px;font-weight:700;text-align:center}.planoBar.fim{background:var(--bad)}.planoBar a{color:#fff;background:#ffffff2e;border-radius:999px;padding:6px 14px;text-decoration:none;white-space:nowrap}
 .cb{position:relative}.cbl{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 10px 30px #2b152133}
 .cbl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:16px}.cbl button:hover{background:var(--blush)}.cbl [data-novo]{color:var(--rose);font-weight:700}
 </style>
@@ -329,7 +331,7 @@ function saveConfig(){ if(fb){fb.collection('meta').doc('config').set(S.config);
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let auth=null,salaoAtivo=true,contaEmail='',metaPronto=true;
 // foto/logo do salão: o dono coloca pelo painel (admin.html); fica guardada no aparelho para a tela do PIN
-let rootFoto='';let LOGO='';try{LOGO=localStorage.getItem('salaoMural_logo')||''}catch(e){}
+let rootFoto='',plano={vence:'',tipo:''};let LOGO='';try{LOGO=localStorage.getItem('salaoMural_logo')||''}catch(e){}
 function aplicaLogo(){[['#loginLogo','#loginIc'],['#hLogo',null]].forEach(([i,ic])=>{const im=$(i);if(!im)return;if(LOGO){if(im.getAttribute('src')!==LOGO)im.src=LOGO;im.classList.remove('hide')}else im.classList.add('hide');if(ic)$(ic).classList.toggle('hide',!!LOGO)})}
 function setLogo(v){v=typeof v==='string'&&v.startsWith('data:image/')?v:'';if(v===LOGO)return;LOGO=v;try{v?localStorage.setItem('salaoMural_logo',v):localStorage.removeItem('salaoMural_logo')}catch(e){}aplicaLogo()}
 async function conectar(){
@@ -357,7 +359,7 @@ async function conectar(){
     COLS.forEach(c=>S[c]=[]);
     metaPronto=false;S.config={nome:'Salão',pinGerente:'',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
     let temMeta=false;const pronto=new Set();
-    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
+    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||''};setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
     fb.collection('meta').doc('config').onSnapshot(d=>{if(d.exists){temMeta=true;S.config=Object.assign(S.config,d.data(),{exemplo:false})}metaPronto=true;pronto.add('meta');render()});
     COLS.forEach(c=>fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());
       if(!pronto.has(c)){pronto.add(c);if(pronto.size===COLS.length+1&&salaoAtivo){S.ags.filter(a=>a.data>=hoje()).forEach(a=>espelho(a));publicar()}}
@@ -434,7 +436,8 @@ function render(){
   Object.entries(cont).forEach(([k,nu])=>{const mb=nav.querySelector(`[data-tab="${k}"]`);if(!mb)return;let bd=mb.querySelector('.navbadge');if(nu){if(!bd){bd=document.createElement('span');bd.className='navbadge';mb.appendChild(bd)}bd.textContent=nu}else if(bd)bd.remove()});
   moverPill();requestAnimationFrame(()=>{const p=$('#pill');if(p)p.style.transition=''});
   ({mural:vMural,agenda:vAgenda,pedidos:vPedidos,clientes:vClientes,servicos:vServicos,painel:vPainel})[tab]();
-  checaFeriado();
+  $('#planoAviso').innerHTML=planoBar();
+  checaFeriado();checaPlano();
 }
 function moverPill(){const b=$('#nav .on .ic'),p=$('#pill');if(!b||!p)return;const n=$('#nav').getBoundingClientRect(),r=b.getBoundingClientRect();p.style.transform=`translate(${r.left-n.left}px,${r.top-n.top-10}px)`}
 addEventListener('resize',moverPill);
@@ -829,6 +832,34 @@ function vPainel(){
   }
   $('#view').innerHTML=h;
 }
+/* ---------- AVISO DE FIM DO TESTE / PLANO ---------- */
+const diasPlano=()=>plano.vence?Math.round((pdate(plano.vence)-pdate(hoje()))/864e5):null;
+const nomePlano=()=>plano.tipo==='teste'?'teste grátis':'plano';
+const dataBr=s=>s.split('-').reverse().join('/');
+function suporteLink(){const n=String(SUPORTE_WHATS||'').replace(/\D/g,'');return n?`https://wa.me/55${n}?text=${encodeURIComponent(`Olá! Quero continuar usando o app de agenda no salão ${S.config.nome} (código ${SID}).`)}`:''}
+function textoPlano(d){const np=nomePlano();
+  if(d<0)return`Seu ${np} venceu em ${dataBr(plano.vence)}. Fale com o suporte para continuar usando o app.`;
+  if(d===0)return`Hoje é o último dia do seu ${np}. Amanhã o app pode ser bloqueado — fale com o suporte para continuar.`;
+  return`Seu ${np} termina em ${d} dia${d>1?'s':''} (${dataBr(plano.vence)}). Fale com o suporte para continuar.`}
+function planoBar(){
+  if(!fb||!ME||!isG())return'';const d=diasPlano();if(d===null||d>7)return'';
+  const l=suporteLink();
+  return`<div class="planoBar ${d<=0?'fim':''}"><span>${esc(textoPlano(d))}</span>${l?`<a href="${l}" target="_blank" rel="noopener">Falar com o suporte</a>`:''}</div>`}
+function checaPlano(){
+  if(!fb||!ME||!isG()||!$('#modal').classList.contains('hide'))return;
+  const d=diasPlano();if(d===null||d>7)return;
+  const tipo=d<0?'vencido-'+hoje():d===0?'ultimo':'semana',k=`plAviso_${SID}_${plano.vence}_${tipo}`;
+  try{if(localStorage.getItem(k))return}catch(e){}
+  setTimeout(()=>{
+    if(!$('#modal').classList.contains('hide'))return;
+    try{localStorage.setItem(k,'1')}catch(e){}
+    const l=suporteLink();
+    modal(d<0?'Plano vencido':d===0?'Último dia':'Falta 1 semana',`<p style="font-size:18px">${esc(textoPlano(d))}</p>
+    ${l?`<a class="btn wabtn" href="${l}" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a>`:''}
+    <button class="btn ghost" data-close style="width:100%;margin-top:10px">Depois</button>`);
+  },700);
+}
+
 /* ---------- FERIADOS E DIAS ESPECIAIS ---------- */
 function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
 const _fer={};

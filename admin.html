@@ -68,7 +68,8 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500}
       <label>Código (vai no link da cliente)<input id="nC" required pattern="[a-z0-9-]{3,40}" placeholder="studio-bella"></label>
       <label>Senha do salão (mín. 6)<input id="nS" required minlength="6" autocomplete="new-password"></label>
       <label>Contato da dona (opcional)<input id="nE" placeholder="WhatsApp ou e-mail"></label>
-      <label>Pago até<input id="nV" type="date"></label>
+      <label>Plano inicial<select id="nP" style="font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)"><option value="teste">Teste grátis de 14 dias</option><option value="pago">Já pago</option></select></label>
+      <label>Pago / teste até <span class="small muted">(vazio = 14 dias)</span><input id="nV" type="date"></label>
       <button class="btn">Criar salão</button>
     </form>
     <input id="busca" placeholder="Buscar salão por nome, código ou e-mail" style="margin-bottom:12px">
@@ -126,7 +127,7 @@ function desenha(){
   const L=lista.filter(s=>!q||slug(s.nome+' '+s.id+' '+s.email).replace(/-/g,' ').includes(q)).sort((a,b)=>(a.vence||'9').localeCompare(b.vence||'9'));
   $('#lista').innerHTML=L.map(s=>{const vencido=s.vence&&s.vence<h,cor=!s.ativo?'#8a6474':vencido?'#c2362f':'#2f8a5b';return`
     <div class="sal" style="--c:${cor}">
-      <div class="t">${s.foto?`<img class="logo" src="${esc(s.foto)}" alt="">`:`<span class="logo">${esc((s.nome||'?')[0])}</span>`}<b>${esc(s.nome)}</b><span class="pill">${!s.ativo?'Suspenso':vencido?'Vencido':'Ativo'}</span></div>
+      <div class="t">${s.foto?`<img class="logo" src="${esc(s.foto)}" alt="">`:`<span class="logo">${esc((s.nome||'?')[0])}</span>`}<b>${esc(s.nome)}</b><span class="pill">${!s.ativo?'Suspenso':vencido?'Vencido':s.plano==='teste'?'Em teste':'Ativo'}</span></div>
       <div class="small muted">Entra com o código <b>${esc(s.id)}</b>${s.contato?' · contato: '+esc(s.contato):''}</div>
       <div class="small">PIN da gerência: ${pins[s.id]===undefined?'…':pins[s.id]?`<b>${verPin[s.id]?esc(pins[s.id]):'••••'}</b> <button class="lk" data-vp="${esc(s.id)}">${verPin[s.id]?'esconder':'mostrar'}</button> · <button class="lk" data-zp="${esc(s.id)}">zerar</button>`:'<i>ainda não criado — a dona cria no primeiro acesso</i>'}</div>
       <label class="small">Pago até<input type="date" value="${esc(s.vence||'')}" data-vence="${esc(s.id)}"></label>
@@ -148,7 +149,8 @@ $('#busca').oninput=e=>{busca=e.target.value;desenha()};
 $('#nN').oninput=()=>{if(!$('#nC').dataset.mexeu)$('#nC').value=slug($('#nN').value)};
 $('#nC').oninput=()=>{$('#nC').dataset.mexeu='1';$('#nC').value=slug($('#nC').value)};
 $('#fN').addEventListener('submit',async e=>{e.preventDefault();
-  const nome=$('#nN').value.trim(),cod=slug($('#nC').value),contato=$('#nE').value.trim(),senha=$('#nS').value,vence=$('#nV').value||'';
+  const nome=$('#nN').value.trim(),cod=slug($('#nC').value),contato=$('#nE').value.trim(),senha=$('#nS').value,plano=$('#nP').value;let vence=$('#nV').value||'';
+  if(!vence){const t=new Date();t.setDate(t.getDate()+(plano==='teste'?14:30));vence=t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate())}
   const email=cod+'@mural-salao.app';
   const bt=$('#fN .btn');bt.disabled=true;bt.textContent='Criando…';
   try{
@@ -158,7 +160,7 @@ $('#fN').addEventListener('submit',async e=>{e.preventDefault();
     const cred=await sec.auth().createUserWithEmailAndPassword(email,senha);
     const uid=cred.user.uid;await sec.auth().signOut();
     await db.collection('membros').doc(uid).set({salaoId:cod,email,criado:Date.now()});
-    await db.collection('saloes').doc(cod).set({nome,email,contato,uid,versao:1,ativo:true,vence,criado:Date.now()});
+    await db.collection('saloes').doc(cod).set({nome,email,contato,uid,versao:1,ativo:true,vence,plano,criado:Date.now()});
     await db.collection('saloes').doc(cod).collection('publico').doc('login').set({email});
     await db.collection('saloes').doc(cod).collection('publico').doc('info').set({nome,abre:8,fecha:20,dias:[1,2,3,4,5,6],whats:'',aceitaPedidos:true,servicos:[],profs:[]});
     e.target.reset();delete $('#nC').dataset.mexeu;toast('Salão criado! Passe o código "'+cod+'" e a senha para a dona.');
@@ -173,7 +175,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     if(d.sus){await db.collection('saloes').doc(d.sus).update({ativo:false});toast('Salão suspenso')}
     if(d.at){await db.collection('saloes').doc(d.at).update({ativo:true});toast('Salão reativado')}
     if(d.mes){const s=lista.find(x=>x.id===d.mes);const base=s.vence&&s.vence>hoje()?s.vence:hoje();const [y,m,dd]=base.split('-').map(Number);const n=new Date(y,m,dd);
-      const nv=n.getFullYear()+'-'+pad2(n.getMonth()+1)+'-'+pad2(n.getDate());await db.collection('saloes').doc(d.mes).update({vence:nv,ativo:true});toast('Pago até '+br(nv))}
+      const nv=n.getFullYear()+'-'+pad2(n.getMonth()+1)+'-'+pad2(n.getDate());await db.collection('saloes').doc(d.mes).update({vence:nv,ativo:true,plano:'pago'});toast('Pago até '+br(nv))}
     if(d.lk!==undefined&&d.lk){await navigator.clipboard.writeText(linkCli(d.lk)).then(()=>toast('Link copiado'),()=>toast(linkCli(d.lk)))}
     if(d.foto){fotoPara=d.foto;$('#fotoIn').value='';$('#fotoIn').click()}
     if(d.semfoto){await gravaFoto(d.semfoto,'');toast('Foto removida')}
