@@ -136,6 +136,7 @@ function desenha(){
         <button class="btn ghost" data-mes="${esc(s.id)}">+1 mês pago</button>
         <button class="btn ghost" data-lk="${esc(s.id)}">Copiar link da cliente</button>
         <button class="btn ghost" data-ns="${esc(s.id)}">Nova senha</button>
+        <button class="btn ghost" data-bk="${esc(s.id)}">Baixar backup</button>
         <button class="btn ghost" data-foto="${esc(s.id)}">${s.foto?'Trocar foto':'Colocar foto'}</button>
         ${s.foto?`<button class="btn ghost" data-semfoto="${esc(s.id)}">Tirar foto</button>`:''}
       </div>
@@ -169,6 +170,13 @@ $('#fN').addEventListener('submit',async e=>{e.preventDefault();
 });
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   try{
+    if(d.bk){b.disabled=true;b.textContent='Baixando…';
+      const ref=db.collection('saloes').doc(d.bk),o={app:'agenda-do-salao',versao:1,salao:d.bk,geradoEm:new Date().toISOString()};
+      const m=await ref.collection('meta').doc('config').get();o.config=m.exists?m.data():{nome:(lista.find(x=>x.id===d.bk)||{}).nome||d.bk};
+      for(const c of ['profs','servicos','ags','avisos','clientes','caixa','pedidos']){const q=await ref.collection(c).get();o[c]=q.docs.map(x=>x.data())}
+      const u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'})),a=document.createElement('a');
+      a.href=u;a.download=`backup-${d.bk}-${hoje()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+      b.disabled=false;b.textContent='Baixar backup';toast('Backup baixado');return}
     if(d.vp){verPin[d.vp]=!verPin[d.vp];desenha();return}
     if(d.zp){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='toque de novo para zerar';return}
       await db.collection('saloes').doc(d.zp).collection('meta').doc('config').set({pinGerente:''},{merge:true});toast('PIN zerado. A dona cria um novo no próximo acesso.');return}

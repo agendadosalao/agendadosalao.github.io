@@ -437,7 +437,7 @@ function render(){
   moverPill();requestAnimationFrame(()=>{const p=$('#pill');if(p)p.style.transition=''});
   ({mural:vMural,agenda:vAgenda,pedidos:vPedidos,clientes:vClientes,servicos:vServicos,painel:vPainel})[tab]();
   $('#planoAviso').innerHTML=planoBar();
-  checaFeriado();checaPlano();
+  checaFeriado();checaPlano();checaBackup();
 }
 function moverPill(){const b=$('#nav .on .ic'),p=$('#pill');if(!b||!p)return;const n=$('#nav').getBoundingClientRect(),r=b.getBoundingClientRect();p.style.transform=`translate(${r.left-n.left}px,${r.top-n.top-10}px)`}
 addEventListener('resize',moverPill);
@@ -827,11 +827,43 @@ function vPainel(){
      <div class="card"><h3>Equipe online</h3>${fb?`<p class="small">Conectado como <b>${esc(contaEmail)}</b>. Salão <b>${esc(SID)}</b>${salaoAtivo?'':' · <b style="color:var(--bad)">suspenso</b>'}.</p><button class="btn ghost" id="sairConta" style="margin-bottom:12px">Sair da conta do salão neste aparelho</button>`:''}<p class="small">Situação: <b>${fb?'conectado, todas veem o mesmo mural':'só neste aparelho'}</b>. Para ligar, cole a configuração do Firebase (Firestore) abaixo, como no Mural Frete Lemos.</p>
       <textarea id="fbCfg" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'>${esc(fbTxt)}</textarea>
       <div class="row" style="margin-top:10px"><button class="btn" id="fbSave">Salvar e conectar</button>${fb?'<button class="btn ghost" id="fbUp">Enviar dados deste aparelho</button>':''}</div></div>
-     <div class="card"><h3>Backup</h3><p class="small muted">Copie tudo para guardar ou passar para outro aparelho.</p><div class="row"><button class="btn ghost" id="bkCopy">Copiar backup</button><button class="btn ghost" id="bkLoad">Restaurar backup</button></div>
-      <h3 style="margin-top:18px">Começar do zero</h3><p class="small muted">Apaga os agendamentos, clientes, recados e caixa de exemplo. Mantém equipe e serviços para você editar.</p><button class="btn red" id="zerar">Limpar dados de exemplo</button></div></div>`;
+     <div class="card"><h3>Backup</h3>${backupInfo()}
+      <p class="small muted">Baixa um arquivo com tudo do salão: agenda, clientes, serviços, equipe, recados, caixa e pedidos. Guarde no celular, no Google Drive ou mande para você no WhatsApp. <b>O arquivo tem telefones de clientes e valores do caixa — não mande para outras pessoas.</b></p>
+      <div class="row"><button class="btn" id="bkBaixar">Baixar backup</button><button class="btn ghost" id="bkArq">Restaurar de um arquivo</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div>
+      <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">Outras opções</summary><div class="row" style="margin-top:8px"><button class="btn ghost" id="bkCopy">Copiar como texto</button><button class="btn ghost" id="bkLoad">Colar texto de backup</button></div></details>
+      ${S.config.exemplo?`<h3 style="margin-top:18px">Começar do zero</h3><p class="small muted">Apaga os agendamentos, clientes, recados e caixa de exemplo. Mantém equipe e serviços para você editar.</p><button class="btn red" id="zerar">Limpar dados de exemplo</button>`:''}</div></div>`;
   }
   $('#view').innerHTML=h;
 }
+/* ---------- BACKUP ---------- */
+function dadosBackup(){const o={app:'agenda-do-salao',versao:1,salao:SID,geradoEm:new Date().toISOString(),config:S.config};COLS.forEach(c=>o[c]=S[c]||[]);return o}
+const nomeArq=()=>`backup-${(SID&&SID!=='meu-salao'?SID:String(S.config.nome||'salao').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-'))}-${hoje()}.json`;
+function marcaBackup(){S.config.ultimoBackup=hoje();saveConfig()}
+function baixarBackup(){
+  try{const blob=new Blob([JSON.stringify(dadosBackup(),null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download=nomeArq();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);marcaBackup();toast('Backup baixado')}
+  catch(e){toast('Não deu para baixar aqui. Use "Copiar como texto".')}}
+function restaurar(o){
+  if(!o||!o.config||!COLS.some(c=>Array.isArray(o[c])))throw 0;
+  const n=COLS.reduce((s,c)=>s+((o[c]||[]).length),0);
+  confirma(`Restaurar backup de ${o.geradoEm?new Date(o.geradoEm).toLocaleDateString('pt-BR'):'data desconhecida'} (${n} itens)? O que já está no app continua; itens com o mesmo código voltam como estavam no backup.`,()=>{
+    COLS.forEach(col=>(o[col]||[]).forEach(x=>{if(x&&x.id)save(col,x)}));
+    S.config=Object.assign({},S.config,o.config,{exemplo:false});saveConfig();toast('Backup restaurado')});
+}
+const diasSemBackup=()=>S.config.ultimoBackup?Math.round((pdate(hoje())-pdate(S.config.ultimoBackup))/864e5):null;
+function backupInfo(){const d=diasSemBackup();
+  return d===null?'<p class="small" style="color:var(--bad);font-weight:700">Nenhum backup feito ainda.</p>':`<p class="small ${d>7?'':'muted'}" style="${d>7?'color:var(--bad);font-weight:700':''}">Último backup: ${d===0?'hoje':d===1?'ontem':`há ${d} dias`} (${dataBr(S.config.ultimoBackup)}).</p>`}
+function checaBackup(){
+  if(!ME||!isG()||S.config.exemplo||!metaPronto||!$('#modal').classList.contains('hide'))return;
+  const d=diasSemBackup();if(d!==null&&d<7)return;
+  if((S.ags||[]).length+(S.clientes||[]).length<5)return;
+  const sem=hoje().slice(0,8)+String(Math.floor((+hoje().slice(8))/7)),k=`bkAviso_${SID}_${sem}`;
+  try{if(localStorage.getItem(k))return}catch(e){}
+  setTimeout(()=>{if(!$('#modal').classList.contains('hide'))return;try{localStorage.setItem(k,'1')}catch(e){}
+    modal('Hora do backup',`<p>${d===null?'Você ainda não fez nenhum backup do salão.':`Faz ${d} dias desde o último backup.`} Leva 2 segundos e protege a agenda, as clientes e o caixa se algo for apagado por engano.</p>
+    <button class="btn" id="bkJa" style="width:100%">Baixar backup agora</button><button class="btn ghost" data-close style="width:100%;margin-top:10px">Depois</button>`,()=>{$('#bkJa').onclick=()=>{baixarBackup();closeM()}})},900);
+}
+
 /* ---------- AVISO DE FIM DO TESTE / PLANO ---------- */
 const diasPlano=()=>plano.vence?Math.round((pdate(plano.vence)-pdate(hoje()))/864e5):null;
 const nomePlano=()=>plano.tipo==='teste'?'teste grátis':'plano';
@@ -1020,11 +1052,14 @@ $('#view').addEventListener('click',e=>{
   else if(c('#sairConta')){confirma('Sair da conta do salão neste aparelho? Vai precisar do e-mail e da senha para entrar de novo.',async()=>{try{await auth.signOut()}catch(err){}try{localStorage.removeItem(SKEY);localStorage.removeItem('salaoMural_logo')}catch(err){}location.reload()})}
   else if(c('#fbSave')){const v=$('#fbCfg').value.trim();try{if(v){const o=JSON.parse(v);if(!o.apiKey)throw 0;localStorage.setItem('salaoMural_fb',v)}else localStorage.removeItem('salaoMural_fb');toast(v?'Conectando…':'Desligado');if(v)conectar().then(render)}catch(err){toast('Configuração inválida')}}
   else if(c('#fbUp')){COLS.forEach(col=>(JSON.parse(localStorage.getItem(KEY)||'{}')[col]||[]).forEach(o=>save(col,o)));saveConfig();toast('Dados enviados para a nuvem')}
-  else if(c('#bkCopy')){navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Backup copiado'),()=>toast('Não foi possível copiar'))}
-  else if(c('#bkLoad')){modal('Restaurar backup','<textarea id="bkTx" rows="8" placeholder="Cole aqui o backup"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="bkOk">Restaurar</button><button class="btn ghost" data-close>Cancelar</button></div>',()=>{$('#bkOk').onclick=()=>{try{const o=JSON.parse($('#bkTx').value);if(!o.config)throw 0;COLS.forEach(col=>(o[col]||[]).forEach(x=>save(col,x)));S.config=o.config;saveConfig();closeM();toast('Backup restaurado')}catch(err){toast('Backup inválido')}}})}
+  else if(c('#bkCopy')){navigator.clipboard.writeText(JSON.stringify(dadosBackup())).then(()=>{marcaBackup();toast('Backup copiado')},()=>toast('Não foi possível copiar'))}
+  else if(c('#bkBaixar')){baixarBackup()}
+  else if(c('#bkArq')){$('#bkFile').click()}
+  else if(c('#bkLoad')){modal('Restaurar backup','<textarea id="bkTx" rows="8" placeholder="Cole aqui o backup"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="bkOk">Restaurar</button><button class="btn ghost" data-close>Cancelar</button></div>',()=>{$('#bkOk').onclick=()=>{try{restaurar(JSON.parse($('#bkTx').value))}catch(err){toast('Backup inválido')}}})}
   else if(c('#zerar')){confirma('Apagar agendamentos, clientes, recados e caixa?',()=>{['ags','clientes','avisos','caixa'].forEach(col=>[...S[col]].forEach(o=>del(col,o.id)));S.config.exemplo=false;saveConfig();toast('Pronto, salão zerado')})}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+document.addEventListener('change',e=>{if(e.target.id!=='bkFile')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{restaurar(JSON.parse(r.result))}catch(err){toast('Esse arquivo não é um backup do app')}};r.readAsText(f);e.target.value=''});
 document.addEventListener('input',e=>{if(e.target.id==='kW')e.target.value=maskTel(e.target.value)});
 setInterval(()=>{if(ME&&tab==='agenda'&&$('#modal').classList.contains('hide'))vAgenda()},60000);
 
