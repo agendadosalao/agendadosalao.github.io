@@ -28,6 +28,11 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
+    // Pix e preços que a dona do salão vê ao escolher o plano VIP
+    match /cobranca/publico {
+      allow read: if logado() && exists(/databases/$(database)/documents/membros/$(request.auth.uid));
+    }
+
     match /membros/{uid} {
       allow read: if logado() && (request.auth.uid == uid || admin());
       allow write: if admin();

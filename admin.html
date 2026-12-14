@@ -133,7 +133,7 @@ let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('h
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 const slug=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 const linkCli=c=>(location.hostname==='agendadosalao.github.io'||location.hostname.endsWith('.web.app')?location.origin+'/'+encodeURIComponent(c):new URL('cliente.html?s='+encodeURIComponent(c),location.href).href);
-let auth,db,lista=[],busca='',pins={},pinSub={},verPin={};
+let auth,db,lista=[],busca='',pins={},pinSub={},verPin={},quer={};
 
 /* ---------- planos e Pix ---------- */
 const PLANOS=[{id:'individual',nome:'Individual',desc:'1 profissional (ex.: manicure sozinha)',mes:24.9,ano:249},{id:'salao',nome:'Salão',desc:'até 3 profissionais',mes:39.9,ano:399},{id:'maior',nome:'Salão maior',desc:'4 ou mais profissionais',mes:59.9,ano:599}];
@@ -175,7 +175,7 @@ $('#fPix').addEventListener('submit',async e=>{e.preventDefault();
   PIX={tipo:$('#pxT').value,chave:$('#pxK').value.trim(),nome:$('#pxN').value.trim(),cidade:$('#pxC').value.trim(),precos};
   try{localStorage.setItem('dono_pix',JSON.stringify(PIX))}catch(err){}
   desenhaPix();desenha();
-  try{await db.collection('cobranca').doc('config').set(PIX);toast('Pix e preços salvos')}
+  try{await db.collection('cobranca').doc('config').set(PIX);await db.collection('cobranca').doc('publico').set(PIX);toast('Pix e preços salvos')}
   catch(err){toast('Salvo neste aparelho. Para valer nos outros, publique as regras novas do Firestore.')}});
 
 function modal(t,html,mount){$('#mBox').innerHTML=`<div class="mh"><h2>${esc(t)}</h2><button class="x" data-fecha aria-label="Fechar">×</button></div>${html}`;$('#modal').classList.remove('hide');mount&&mount()}
@@ -186,7 +186,8 @@ const somaMes=(base,meses)=>{const [y,m,d]=base.split('-').map(Number);const n=n
 const telDe=s=>{const d=String(s.contato||'').replace(/\D/g,'');return d.length>=10&&d.length<=13?(d.length<=11?'55'+d:d):''};
 function cobrar(id){const s=lista.find(x=>x.id===id);if(!s)return;
   if(!pixPronto()){$('#cobr').open=true;$('#cobr').scrollIntoView({behavior:'smooth'});toast('Primeiro cadastre o seu Pix');return}
-  let pk=s.pacote||'salao',ci=s.ciclo||'mes',val=preco(pk,ci);
+  const qq=quer[id]&&PLANOS.some(p=>p.id===quer[id].pacote)?quer[id]:null;
+  let pk=qq?qq.pacote:s.pacote||'salao',ci=qq?qq.ciclo||'mes':s.ciclo||'mes',val=preco(pk,ci);
   modal('Cobrar '+(s.nome||id),`<div class="small muted" style="margin-bottom:6px">Plano</div><div class="chips" id="cPk">${PLANOS.map(p=>`<button class="chip" data-pk="${p.id}">${esc(p.nome)}</button>`).join('')}</div>
     <div class="small muted" style="margin:10px 0 6px">Período</div><div class="chips" id="cCi"><button class="chip" data-ci="mes">Mensal</button><button class="chip" data-ci="ano">Anual</button></div>
     <label class="small" style="margin-top:10px">Valor (R$)<input id="cVl" inputmode="decimal"></label>
@@ -230,7 +231,7 @@ async function iniciar(){
     if(!a||!a.exists){$('#msg').textContent='Esta conta não é de administrador. Seu UID: '+u.uid;await auth.signOut();return}
     $('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=u.email;carregaPix();
     db.collection('saloes').onSnapshot(q=>{lista=q.docs.map(d=>({id:d.id,...d.data()}));
-      lista.forEach(s=>{if(pinSub[s.id])return;pinSub[s.id]=db.collection('saloes').doc(s.id).collection('meta').doc('config').onSnapshot(d=>{pins[s.id]=(d.exists&&d.data().pinGerente)||'';desenha()},()=>{})});
+      lista.forEach(s=>{if(pinSub[s.id])return;pinSub[s.id]=db.collection('saloes').doc(s.id).collection('meta').doc('config').onSnapshot(d=>{pins[s.id]=(d.exists&&d.data().pinGerente)||'';quer[s.id]=(d.exists&&d.data().planoEscolhido)||null;desenha()},()=>{})});
       desenha()},()=>toast('Sem permissão para listar salões'));
   });
 }
@@ -245,6 +246,7 @@ function desenha(){
       <div class="small muted">Entra com o código <b>${esc(s.id)}</b>${s.contato?' · contato: '+esc(s.contato):''}</div>
       <div class="small">PIN da gerência: ${pins[s.id]===undefined?'…':pins[s.id]?`<b>${verPin[s.id]?esc(pins[s.id]):'••••'}</b> <button class="lk" data-vp="${esc(s.id)}">${verPin[s.id]?'esconder':'mostrar'}</button> · <button class="lk" data-zp="${esc(s.id)}">zerar</button>`:'<i>ainda não criado — a dona cria no primeiro acesso</i>'}</div>
       <div class="small">Plano: ${planoDe(s)?`<b>${esc(planoDe(s).nome)}</b> ${esc(CICLOS[s.ciclo||'mes'])} · ${brl(s.valor||preco(s.pacote,s.ciclo||'mes'))}`:'<i>não escolhido</i>'}${(s.pagamentos||[]).length?` · último pagamento ${br(s.pagamentos[s.pagamentos.length-1].data)} <button class="lk" data-hist="${esc(s.id)}">ver todos</button>`:''}</div>
+      ${quer[s.id]&&PLANOS.some(p=>p.id===quer[s.id].pacote)?`<div class="small" style="background:var(--blush);border-radius:10px;padding:6px 10px">👑 A dona escolheu: <b>${esc(PLANOS.find(p=>p.id===quer[s.id].pacote).nome)} ${esc(CICLOS[quer[s.id].ciclo]||'')}</b> · ${brl(quer[s.id].valor)} em ${br(new Date(quer[s.id].ts||0).toISOString().slice(0,10))}</div>`:''}
       <label class="small">Pago até<input type="date" value="${esc(s.vence||'')}" data-vence="${esc(s.id)}"></label>
       <div class="row">
         <button class="btn" data-cobrar="${esc(s.id)}">💰 Cobrar no Pix</button>

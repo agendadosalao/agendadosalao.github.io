@@ -222,6 +222,18 @@ label.l{display:grid;gap:4px;font-size:14px;font-weight:500}
 .pfBtn{margin-top:10px;min-height:52px;padding:0 28px;border-radius:999px;border:2px solid #ffd1e0;background:transparent;color:#ffd1e0;font-weight:700;font-size:18px;cursor:pointer}
 .pfLogoMini{width:72px;height:72px;border-radius:50%;background:var(--blush);display:grid;place-items:center;font-size:12px;color:var(--mute);overflow:hidden;flex:none}.pfLogoMini img{width:100%;height:100%;object-fit:cover}
 .feriBar{background:var(--gold);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-weight:700}.feriBar.fech{background:var(--bad)}.feriBar .lk{color:#fff}
+.vip{position:relative;overflow:hidden;background:linear-gradient(135deg,#c2362f,#d0457a 60%,#7a1f4a);color:#fff;border-radius:22px;padding:18px 18px 20px;margin-bottom:16px;text-align:center;box-shadow:0 10px 28px #c2362f40}
+.vip .dd{font-family:"Playfair Display",Georgia,serif;font-size:58px;line-height:1;font-weight:700}
+.vip .dl{font-weight:700;font-size:18px;margin:2px 0 6px}.vip p{margin:0 0 14px;opacity:.95}
+.vipBtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:0 30px;border:0;border-radius:999px;cursor:pointer;font:700 19px "DM Sans",sans-serif;color:#5a2a00;background:linear-gradient(135deg,#ffe8a3,#f7c04a 45%,#e6a020);box-shadow:0 0 0 3px #fff6,0 8px 22px #0004;animation:tremer 2.4s ease-in-out infinite,brilhoV 2.4s ease-in-out infinite}
+.vipBtn::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#fffc,transparent);transform:skewX(-20deg);animation:reflexo 2.4s ease-in-out infinite}
+@keyframes tremer{0%,62%,100%{transform:rotate(0) scale(1)}66%{transform:rotate(-4deg) scale(1.06)}70%{transform:rotate(4deg) scale(1.06)}74%{transform:rotate(-3deg) scale(1.05)}78%{transform:rotate(3deg) scale(1.05)}82%{transform:rotate(-1deg)}86%{transform:rotate(0) scale(1)}}
+@keyframes brilhoV{0%,100%{box-shadow:0 0 0 3px #fff6,0 8px 22px #0004}50%{box-shadow:0 0 0 6px #fff3,0 0 26px #ffd76a}}
+@keyframes reflexo{0%,55%{left:-60%}85%,100%{left:130%}}
+.pls{display:grid;gap:10px;margin:6px 0 12px}
+.pl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;text-align:left;border:2px solid var(--line);border-radius:18px;padding:14px;background:var(--card);cursor:pointer;font:inherit;color:inherit}
+.pl.on{border-color:var(--rose);background:var(--blush);box-shadow:0 0 0 3px #d0457a33}.pl .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:#fff}.pl.on .ck{background:var(--rose);border-color:var(--rose)}
+.pl b{font-size:18px}.pl .pv{font-weight:700;font-size:17px;white-space:nowrap}.pl .sug{grid-column:2/-1;font-size:12px;font-weight:700;color:var(--rose)}
 .planoBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:var(--gold);color:#fff;padding:12px 16px;font-weight:700;text-align:center}.planoBar.fim{background:var(--bad)}.planoBar a{color:#fff;background:#ffffff2e;border-radius:999px;padding:6px 14px;text-decoration:none;white-space:nowrap}
 .cb{position:relative}.cbl{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 10px 30px #2b152133}
 .cbl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:16px}.cbl button:hover{background:var(--blush)}.cbl [data-novo]{color:var(--rose);font-weight:700}
@@ -331,7 +343,7 @@ function saveConfig(){ if(fb){fb.collection('meta').doc('config').set(S.config);
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let auth=null,salaoAtivo=true,contaEmail='',metaPronto=true;
 // foto/logo do salão: o dono coloca pelo painel (admin.html); fica guardada no aparelho para a tela do PIN
-let rootFoto='',plano={vence:'',tipo:''};let LOGO='';try{LOGO=localStorage.getItem('salaoMural_logo')||''}catch(e){}
+let rootFoto='',plano={vence:'',tipo:'',pacote:'',ciclo:''};let LOGO='';try{LOGO=localStorage.getItem('salaoMural_logo')||''}catch(e){}
 function aplicaLogo(){[['#loginLogo','#loginIc'],['#hLogo',null]].forEach(([i,ic])=>{const im=$(i);if(!im)return;if(LOGO){if(im.getAttribute('src')!==LOGO)im.src=LOGO;im.classList.remove('hide')}else im.classList.add('hide');if(ic)$(ic).classList.toggle('hide',!!LOGO)})}
 function setLogo(v){v=typeof v==='string'&&v.startsWith('data:image/')?v:'';if(v===LOGO)return;LOGO=v;try{v?localStorage.setItem('salaoMural_logo',v):localStorage.removeItem('salaoMural_logo')}catch(e){}aplicaLogo()}
 async function conectar(){
@@ -359,7 +371,8 @@ async function conectar(){
     COLS.forEach(c=>S[c]=[]);
     metaPronto=false;S.config={nome:'Salão',pinGerente:'',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
     let temMeta=false;const pronto=new Set();
-    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||''};setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
+    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||'',pacote:x.pacote||'',ciclo:x.ciclo||''};setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
+    db.collection('cobranca').doc('publico').get().then(d=>{if(d.exists){COBR=d.data();render()}}).catch(()=>{});
     fb.collection('meta').doc('config').onSnapshot(d=>{if(d.exists){temMeta=true;S.config=Object.assign(S.config,d.data(),{exemplo:false})}metaPronto=true;pronto.add('meta');render()});
     COLS.forEach(c=>fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());
       if(!pronto.has(c)){pronto.add(c);if(pronto.size===COLS.length+1&&salaoAtivo){S.ags.filter(a=>a.data>=hoje()).forEach(a=>espelho(a));publicar()}}
@@ -473,6 +486,7 @@ function vMural(){
   const acts=n=>{const pode=isG()||n.autor===meNome(),vi=(n.vistos||[]).includes(meNome());return`<div class="acts"><button data-ciente="${esc(n.id)}">${vi?'✓ Ciente':'Marcar ciente'}</button>${pode?`<button data-apagar="${esc(n.id)}">Apagar</button>`:''}</div>`};
   $('#view').innerHTML=`
   <div class="sec-h"><h2>Mural da equipe</h2><span class="muted">${esc(fmtD(t))}</span></div>
+  ${vipCard()}
   ${pedBar()}
   ${lembCard()}
   ${exTag()}
@@ -887,15 +901,52 @@ function checaBackup(){
 const diasPlano=()=>plano.vence?Math.round((pdate(plano.vence)-pdate(hoje()))/864e5):null;
 const nomePlano=()=>plano.tipo==='teste'?'teste grátis':'plano';
 const dataBr=s=>s.split('-').reverse().join('/');
+/* ---------- planos VIP: a dona escolhe o plano e paga no Pix ---------- */
+const PLANOS=[{id:'individual',nome:'Individual',desc:'1 profissional',mes:24.9,ano:249},{id:'salao',nome:'Salão',desc:'até 3 profissionais',mes:39.9,ano:399},{id:'maior',nome:'Salão maior',desc:'4 ou mais profissionais',mes:59.9,ano:599}];
+let COBR=null;
+const precoP=(pk,ci)=>{const p=PLANOS.find(x=>x.id===pk)||PLANOS[1],o=((COBR||{}).precos||{})[p.id]||{};return o[ci]!=null?+o[ci]:p[ci]};
+const planoSugerido=()=>{if(PLANOS.some(p=>p.id===plano.pacote))return plano.pacote;const e=(S.config.planoEscolhido||{}).pacote;if(PLANOS.some(p=>p.id===e))return e;const n=S.profs.length;return n<=1?'individual':n<=3?'salao':'maior'};
+const pixOk=()=>!!(COBR&&COBR.chave&&COBR.nome&&COBR.cidade);
+function crc16(t){let c=0xFFFF;for(let i=0;i<t.length;i++){c^=t.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function brCode(valor){const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v,sa=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 .,\-@+]/g,'').trim();
+  const k=String(COBR.chave||'').trim(),d=k.replace(/\D/g,''),ch=COBR.tipo==='email'||COBR.tipo==='aleat'?k.toLowerCase():COBR.tipo==='cpf'?d:'+'+(d.length<=11?'55'+d:d);
+  const s=tlv('00','01')+tlv('26',tlv('00','br.gov.bcb.pix')+tlv('01',ch))+tlv('52','0000')+tlv('53','986')+tlv('54',valor.toFixed(2))+tlv('58','BR')+tlv('59',sa(COBR.nome).slice(0,25))+tlv('60',sa(COBR.cidade).slice(0,15))+tlv('62',tlv('05',('AGENDA'+SID).replace(/[^A-Za-z0-9]/g,'').slice(0,25)))+'6304';
+  return s+crc16(s)}
+function escolherPlano(){let pk=planoSugerido(),ci=(S.config.planoEscolhido||{}).ciclo||plano.ciclo||'mes';
+  const tela=()=>{const v=precoP(pk,ci);
+    $('#mBody').querySelector('#vpCorpo').innerHTML=`<div class="chips" style="justify-content:center;margin-bottom:10px"><button class="chip ${ci==='mes'?'on':''}" data-vci="mes">Mensal</button><button class="chip ${ci==='ano'?'on':''}" data-vci="ano">Anual · 2 meses grátis</button></div>
+    <div class="pls">${PLANOS.map(p=>`<button class="pl ${p.id===pk?'on':''}" data-vpk="${p.id}"><span class="ck">${p.id===pk?'✓':''}</span><span><b>${esc(p.nome)}</b><br><span class="small muted">${esc(p.desc)}</span></span><span class="pv">${brl(precoP(p.id,ci))}<span class="small muted" style="font-weight:400">/${ci==='ano'?'ano':'mês'}</span></span>${p.id===planoSugerido()?'<span class="sug">✨ Indicado para o seu salão</span>':''}</button>`).join('')}</div>
+    <button class="btn" id="vpOk" style="width:100%;min-height:54px;font-size:18px">Quero o ${esc((PLANOS.find(x=>x.id===pk)||{}).nome)} · ${brl(v)}</button>
+    <button class="btn ghost" data-close style="width:100%;margin-top:10px">Agora não</button>`};
+  modal('👑 Escolha seu plano VIP',`<p class="muted" style="margin:-6px 0 12px">Continue com a agenda, o mural, os pedidos das clientes e o painel, sem parar.</p><div id="vpCorpo"></div>`,()=>{tela();
+    $('#mBody').onclick=e=>{const b=e.target.closest('[data-vpk],[data-vci],#vpOk');if(!b)return;
+      if(b.dataset.vpk){pk=b.dataset.vpk;tela()}else if(b.dataset.vci){ci=b.dataset.vci;tela()}else pagarPlano(pk,ci)}})}
+function pagarPlano(pk,ci){const p=PLANOS.find(x=>x.id===pk),v=precoP(pk,ci),cic=ci==='ano'?'anual':'mensal';
+  S.config.planoEscolhido={pacote:pk,ciclo:ci,valor:v,ts:Date.now()};if(fb&&salaoAtivo)saveConfig();
+  const n=String(SUPORTE_WHATS||'').replace(/\D/g,''),cod=pixOk()?brCode(v):'';
+  const msg=`Olá! Sou do salão ${S.config.nome} (código ${SID}). Escolhi o plano VIP ${p.nome} ${cic}: ${brl(v)}.`+(cod?' Já fiz o Pix! Segue o comprovante:':' Pode me mandar o Pix?');
+  $('#mBody').onclick=null;
+  modal('Plano '+p.nome+' '+cic,`<div style="text-align:center;font-family:'Playfair Display',Georgia,serif;font-size:40px;margin:-4px 0 6px">${brl(v)}</div>
+  ${cod?`<ol class="small" style="padding-left:20px;margin:0 0 12px"><li>Toque em <b>Copiar código Pix</b>.</li><li>No app do seu banco, vá em <b>Pix › Pix copia e cola</b> e cole.</li><li>Depois de pagar, toque no botão verde para avisar.</li></ol>
+  <textarea id="vpCod" rows="3" readonly style="font-size:13px">${esc(cod)}</textarea>
+  <button class="btn" id="vpCopy" style="width:100%;margin:10px 0">Copiar código Pix</button>
+  <div class="small muted" style="text-align:center;margin-bottom:10px">Recebedor: ${esc(COBR.nome)}</div>`:'<p>Toque abaixo para pedir o Pix no WhatsApp. É rapidinho!</p>'}
+  ${n?`<a class="btn wabtn" href="https://wa.me/55${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${cod?'Já paguei — avisar no WhatsApp':'Pedir o Pix no WhatsApp'}</a>`:''}
+  <button class="btn ghost" id="vpVolta" style="width:100%;margin-top:10px">Trocar de plano</button>`,()=>{
+    const c=$('#vpCopy');if(c)c.onclick=()=>navigator.clipboard.writeText(cod).then(()=>{c.textContent='✓ Código copiado';toast('Código Pix copiado')},()=>{$('#vpCod').select();toast('Selecione e copie o código')});
+    $('#vpVolta').onclick=escolherPlano})}
+function vipCard(){if(!fb||!isG())return'';const d=diasPlano();if(d===null||(plano.tipo!=='teste'&&d>7))return'';
+  const tx=d<0?'Seu '+nomePlano()+' acabou':d===0?'Último dia do seu '+nomePlano():(d===1?'Falta 1 dia':'Faltam '+d+' dias')+' do seu '+nomePlano();
+  return`<div class="vip"><div class="dd">${d<0?'⏰':d}</div><div class="dl">${esc(tx)}</div><p>Torne-se <b>VIP</b> e continue com a agenda, o mural e o app da cliente sem parar.</p><button class="vipBtn" data-vip>👑 Quero ser VIP</button></div>`}
 function suporteLink(){const n=String(SUPORTE_WHATS||'').replace(/\D/g,'');return n?`https://wa.me/55${n}?text=${encodeURIComponent(`Olá! Quero continuar usando o app de agenda no salão ${S.config.nome} (código ${SID}).`)}`:''}
 function textoPlano(d){const np=nomePlano();
-  if(d<0)return`Seu ${np} venceu em ${dataBr(plano.vence)}. Fale com o suporte para continuar usando o app.`;
-  if(d===0)return`Hoje é o último dia do seu ${np}. Amanhã o app pode ser bloqueado — fale com o suporte para continuar.`;
-  return`Seu ${np} termina em ${d} dia${d>1?'s':''} (${dataBr(plano.vence)}). Fale com o suporte para continuar.`}
+  if(d<0)return`Seu ${np} venceu em ${dataBr(plano.vence)}. Escolha seu plano VIP para continuar usando o app.`;
+  if(d===0)return`Hoje é o último dia do seu ${np}. Amanhã o app pode ser bloqueado — escolha seu plano VIP para continuar.`;
+  return`Seu ${np} termina em ${d} dia${d>1?'s':''} (${dataBr(plano.vence)}). Escolha seu plano VIP para continuar.`}
 function planoBar(){
   if(!fb||!ME||!isG())return'';const d=diasPlano();if(d===null||d>7)return'';
   const l=suporteLink();
-  return`<div class="planoBar ${d<=0?'fim':''}"><span>${esc(textoPlano(d))}</span>${l?`<a href="${l}" target="_blank" rel="noopener">Falar com o suporte</a>`:''}</div>`}
+  return`<div class="planoBar ${d<=0?'fim':''}"><span>${esc(textoPlano(d))}</span><button class="lk" data-vip style="color:#fff;background:#ffffff2e;border-radius:999px;padding:6px 14px;text-decoration:none">👑 Escolher meu plano</button>${l?`<a href="${l}" target="_blank" rel="noopener">Suporte</a>`:''}</div>`}
 function checaPlano(){
   if(!fb||!ME||!isG()||!$('#modal').classList.contains('hide'))return;
   const d=diasPlano();if(d===null||d>7)return;
@@ -906,8 +957,9 @@ function checaPlano(){
     try{localStorage.setItem(k,'1')}catch(e){}
     const l=suporteLink();
     modal(d<0?'Plano vencido':d===0?'Último dia':'Falta 1 semana',`<p style="font-size:18px">${esc(textoPlano(d))}</p>
+    <button class="vipBtn" data-vip style="width:100%;margin:6px 0 12px">👑 Escolher meu plano VIP</button>
     ${l?`<a class="btn wabtn" href="${l}" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a>`:''}
-    <button class="btn ghost" data-close style="width:100%;margin-top:10px">Depois</button>`);
+    <button class="btn ghost" data-close style="width:100%;margin-top:10px">Depois</button>`,()=>{$('#mBody [data-vip]').onclick=escolherPlano});
   },700);
 }
 
@@ -1079,6 +1131,7 @@ $('#view').addEventListener('click',e=>{
   else if(c('#zerar')){confirma('Apagar agendamentos, clientes, recados e caixa?',()=>{['ags','clientes','avisos','caixa'].forEach(col=>[...S[col]].forEach(o=>del(col,o.id)));S.config.exemplo=false;saveConfig();toast('Pronto, salão zerado')})}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vip]');if(b&&!b.closest('#mBody'))escolherPlano()});
 document.addEventListener('change',e=>{if(e.target.id!=='bkFile')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{restaurar(JSON.parse(r.result))}catch(err){toast('Esse arquivo não é um backup do app')}};r.readAsText(f);e.target.value=''});
 document.addEventListener('input',e=>{if(e.target.id==='kW')e.target.value=maskTel(e.target.value)});
 setInterval(()=>{if(ME&&tab==='agenda'&&$('#modal').classList.contains('hide'))vAgenda()},60000);
