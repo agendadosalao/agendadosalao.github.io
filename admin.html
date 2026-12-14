@@ -170,13 +170,18 @@ function desenhaPix(){
   $('#cobrSt').textContent=pixPronto()?'· Pix pronto':'· falta cadastrar o seu Pix';
   if(!pixPronto())$('#cobr').open=true}
 async function carregaPix(){try{const d=await db.collection('cobranca').doc('config').get();if(d.exists){PIX=Object.assign(PIX,d.data());localStorage.setItem('dono_pix',JSON.stringify(PIX))}}catch(e){}
-  if(pixPronto())db.collection('cobranca').doc('publico').set(PIX).catch(()=>toast('Publique as regras do Firestore para o salão ver o seu Pix'));
-  desenhaPix();desenha()}
+  if(pixPronto())db.collection('cobranca').doc('publico').set(PIX).catch(()=>{});
+  pixCarregado=true;desenhaPix();desenha();syncPix()}
+/* o Pix e os preços vão também na ficha de cada salão (o salão já lê a própria ficha) */
+let pixCarregado=false;
+function syncPix(){if(!pixCarregado||!pixPronto())return;const j=JSON.stringify(PIX);
+  lista.forEach(s=>{if(JSON.stringify(s.cobr||null)!==j)db.collection('saloes').doc(s.id).update({cobr:JSON.parse(j)}).catch(()=>{})})}
 $('#fPix').addEventListener('submit',async e=>{e.preventDefault();
   const precos={};document.querySelectorAll('[data-pp]').forEach(i=>{(precos[i.dataset.pp]=precos[i.dataset.pp]||{})[i.dataset.ci]=num(i.value)});
   PIX={tipo:$('#pxT').value,chave:$('#pxK').value.trim(),nome:$('#pxN').value.trim(),cidade:$('#pxC').value.trim(),precos};
   try{localStorage.setItem('dono_pix',JSON.stringify(PIX))}catch(err){}
   desenhaPix();desenha();
+  syncPix();
   try{await db.collection('cobranca').doc('config').set(PIX);await db.collection('cobranca').doc('publico').set(PIX);toast('Pix e preços salvos')}
   catch(err){toast('Salvo neste aparelho. Para valer nos outros, publique as regras novas do Firestore.')}});
 
@@ -234,7 +239,7 @@ async function iniciar(){
     $('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=u.email;carregaPix();
     db.collection('saloes').onSnapshot(q=>{lista=q.docs.map(d=>({id:d.id,...d.data()}));
       lista.forEach(s=>{if(pinSub[s.id])return;pinSub[s.id]=db.collection('saloes').doc(s.id).collection('meta').doc('config').onSnapshot(d=>{pins[s.id]=(d.exists&&d.data().pinGerente)||'';quer[s.id]=(d.exists&&d.data().planoEscolhido)||null;desenha()},()=>{})});
-      desenha()},()=>toast('Sem permissão para listar salões'));
+      desenha();syncPix()},()=>toast('Sem permissão para listar salões'));
   });
 }
 function desenha(){

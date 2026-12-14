@@ -410,7 +410,7 @@ async function conectar(){
     COLS.forEach(c=>S[c]=[]);
     metaPronto=false;S.config={nome:'Salão',pinGerente:'',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
     let temMeta=false;const pronto=new Set();
-    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||'',pacote:x.pacote||'',ciclo:x.ciclo||''};setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
+    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||'',pacote:x.pacote||'',ciclo:x.ciclo||''};if(x.cobr&&x.cobr.chave)COBR=x.cobr;setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
     carregaCobr();
     fb.collection('meta').doc('config').onSnapshot(d=>{if(d.exists){temMeta=true;S.config=Object.assign(S.config,d.data(),{exemplo:false})}metaPronto=true;pronto.add('meta');render()});
     COLS.forEach(c=>fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());
@@ -959,7 +959,8 @@ const natalCard=()=>natalLigado()?`<div class="natalCard"><span class="ar">🎄<
 /* ---------- planos VIP: a dona escolhe o plano e paga no Pix ---------- */
 const PLANOS=[{id:'individual',nome:'Individual',desc:'1 profissional',mes:24.9,ano:249},{id:'salao',nome:'Salão',desc:'até 3 profissionais',mes:39.9,ano:399},{id:'maior',nome:'Salão maior',desc:'4 ou mais profissionais',mes:59.9,ano:599}];
 let COBR=null,dbG=null;
-function carregaCobr(){if(!dbG)return Promise.resolve();return dbG.collection('cobranca').doc('publico').get().then(d=>{if(d.exists)COBR=d.data()}).catch(err=>console.warn('Pix do suporte indisponível',err&&err.code))}
+let cobrErro='';
+function carregaCobr(){if(!dbG||pixOk())return Promise.resolve();return dbG.collection('cobranca').doc('publico').get().then(d=>{if(d.exists)COBR=d.data();else cobrErro='sem Pix cadastrado'}).catch(err=>{cobrErro=(err&&err.code)||'erro'})}
 const precoP=(pk,ci)=>{const p=PLANOS.find(x=>x.id===pk)||PLANOS[1],o=((COBR||{}).precos||{})[p.id]||{};return o[ci]!=null?+o[ci]:p[ci]};
 const planoSugerido=()=>{if(PLANOS.some(p=>p.id===plano.pacote))return plano.pacote;const e=(S.config.planoEscolhido||{}).pacote;if(PLANOS.some(p=>p.id===e))return e;const n=S.profs.length;return n<=1?'individual':n<=3?'salao':'maior'};
 const pixOk=()=>!!(COBR&&COBR.chave&&COBR.nome&&COBR.cidade);
@@ -987,7 +988,7 @@ async function pagarPlano(pk,ci){if(!pixOk()){const b=$('#vpOk');if(b){b.disable
   ${cod?`<ol class="small" style="padding-left:20px;margin:0 0 12px"><li>Toque em <b>Copiar código Pix</b>.</li><li>No app do seu banco, vá em <b>Pix › Pix copia e cola</b> e cole.</li><li>Depois de pagar, toque no botão verde para avisar.</li></ol>
   <textarea id="vpCod" rows="3" readonly style="font-size:13px">${esc(cod)}</textarea>
   <button class="btn" id="vpCopy" style="width:100%;margin:10px 0">Copiar código Pix</button>
-  <div class="small muted" style="text-align:center;margin-bottom:10px">Recebedor: ${esc(COBR.nome)}</div>`:'<p>Toque abaixo para pedir o Pix no WhatsApp. É rapidinho!</p>'}
+  <div class="small muted" style="text-align:center;margin-bottom:10px">Recebedor: ${esc(COBR.nome)}</div>`:`<p>Toque abaixo para pedir o Pix no WhatsApp. É rapidinho!</p>${cobrErro?`<p class="small muted" style="margin-top:-6px">(Pix automático indisponível: ${esc(cobrErro)})</p>`:''}`}
   ${n?`<a class="btn wabtn" href="https://wa.me/55${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${cod?'Já paguei — avisar no WhatsApp':'Pedir o Pix no WhatsApp'}</a>`:''}
   <button class="btn ghost" id="vpVolta" style="width:100%;margin-top:10px">Trocar de plano</button>`,()=>{
     const c=$('#vpCopy');if(c)c.onclick=()=>navigator.clipboard.writeText(cod).then(()=>{c.textContent='✓ Código copiado';toast('Código Pix copiado')},()=>{$('#vpCod').select();toast('Selecione e copie o código')});
