@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agendar no salão</title>
+<meta name="claude:search" content="App da cliente de um salão de beleza: escolhe o serviço, a profissional, o dia e um horário livre e envia o pedido de agendamento, que o salão aceita, recusa ou responde com outro horário. Mostra os pedidos e a situação de cada um. Tema rosé, feito para celular, parecido com um app de agendamento de salão.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf0f3,#1c1116);--card:light-dark(#fff,#2a1920);--ink:light-dark(#2b1521,#f7e6ec);--mute:light-dark(#8a6474,#c29aab);--line:light-dark(#f0d6df,#3e2630);--berry:light-dark(#7a1f4a,#4a1230);--rose:light-dark(#d0457a,#f06b9c);--blush:light-dark(#fde3ec,#3a1d2a);--gold:light-dark(#b07d3c,#e0b071);--ok:#2f8a5b;--bad:light-dark(#c2362f,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Playfair Display",Georgia,serif;line-height:1.1;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+input,textarea{font-size:16px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--rose);outline-offset:1px}
+.btn{min-height:52px;padding:0 20px;border-radius:999px;border:0;background:var(--rose);color:#fff;font-weight:700;font-size:17px;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.ghost{background:var(--blush);color:var(--ink)}.btn.wa{background:#25D366}.btn:disabled{opacity:.45}
+.small{font-size:13px}.muted{color:var(--mute)}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.h{background:radial-gradient(circle at 85% 0,var(--rose),transparent 60%),var(--berry);color:#fff;padding:22px 18px 26px}
+header.h .in{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
+header.h h1{font-size:30px;flex:1}
+#logoSalao{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #ffffff66;flex:none}
+.back{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff22;color:#fff;font-size:22px;cursor:pointer;flex:none}
+.steps{max-width:640px;margin:14px auto 0;display:flex;gap:6px}.steps i{flex:1;height:5px;border-radius:9px;background:#ffffff33}.steps i.on{background:#fff}
+main{max-width:640px;margin:auto;padding:18px 16px 40px}
+.sub{font-family:"Playfair Display",Georgia,serif;font-size:24px;margin:4px 0 12px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;margin-bottom:10px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;text-align:left}
+.opt:hover,.opt.on{border-color:var(--rose);background:var(--blush)}
+.opt .g{flex:1}.opt b{display:block;font-size:17px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;flex:none}
+.dias{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;margin-bottom:16px}
+.dia{flex:none;width:68px;min-height:78px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center;align-content:center;scroll-snap-align:start;padding:6px 0}
+.dia b{font-family:"Playfair Display",Georgia,serif;font-size:24px;line-height:1.1}.dia span{font-size:12px;color:var(--mute)}
+.dia.on{background:var(--rose);border-color:var(--rose);color:#fff}.dia.on span{color:#ffe1ec}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.hr{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.hr.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.resumo{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:16px}
+.resumo .q{font-family:"Playfair Display",Georgia,serif;font-size:22px}
+label.l{display:grid;gap:5px;font-size:14px;font-weight:500;margin-bottom:12px}
+.ped{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:18px;padding:14px 16px;margin-bottom:12px;display:grid;gap:6px}
+.ped .q{font-family:"Playfair Display",Georgia,serif;font-size:21px}
+.st{justify-self:start;font-size:13px;font-weight:700;color:#fff;padding:4px 12px;border-radius:999px;background:var(--c)}
+.sug{background:var(--blush);border-radius:14px;padding:12px;display:grid;gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sug .btn.ghost{background:var(--card)}
+.hero{display:grid;gap:12px;margin-bottom:24px}
+.big{min-height:64px;font-size:19px}
+.vazio{text-align:center;padding:30px 10px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:60;font-weight:700}
+.ok{display:grid;justify-items:center;text-align:center;gap:12px;padding:20px 0}
+.ok .ck{width:84px;height:84px;border-radius:50%;background:var(--rose);color:#fff;display:grid;place-items:center;font-size:44px;animation:pop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+footer{text-align:center;padding:0 16px 30px}footer a{color:var(--mute);font-size:13px}
+</style>
+<header class="h"><div class="in"><button class="back hide" id="voltar" aria-label="Voltar">‹</button><img id="logoSalao" class="hide" alt=""><h1 id="nomeSalao">Carregando…</h1></div><div class="steps hide" id="steps"><i></i><i></i><i></i><i></i></div></header>
+<main id="tela"><p class="muted">Carregando o salão…</p></main>
+<footer id="rod"></footer>
+<div id="toast" class="hide"></div>
+
+<script>
+/* Mesma configuração do Firebase usada no app do salão (index.html).
+   Deixe null para testar neste aparelho junto com o app do salão. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBpCcUJvGNbCwnL16Hl0ovfgbSbbZmNFls",
+  authDomain: "mural-salao.firebaseapp.com",
+  projectId: "mural-salao",
+  storageBucket: "mural-salao.firebasestorage.app",
+  messagingSenderId: "860418941061",
+  appId: "1:860418941061:web:0c3708fcc88205793689ec"
+};
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad2=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const pdate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const hoje=()=>dstr(new Date());
+const brl=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const toMin=h=>{const [a,b]=(h||'0:0').split(':').map(Number);return a*60+b};
+const toH=m=>pad2(Math.floor(m/60))+':'+pad2(m%60);
+const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'],DC=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const fmtD=s=>{const d=pdate(s);return DIAS[d.getDay()]+', '+d.getDate()+' '+MESES[d.getMonth()]};
+const norm=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const maskTel=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);if(!d)return'';if(d.length<=2)return'('+d;if(d.length<=6)return`(${d.slice(0,2)}) ${d.slice(2)}`;if(d.length<=10)return`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;return`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`};
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('hide'),2000)};
+const KEY='salaoMural_v1',CKEY='clienteSalao_v1';
+const ST={pendente:['Aguardando o salão','#b07d3c'],aceito:['Confirmado','#2f8a5b'],recusado:['Recusado','#c2362f'],sugerido:['O salão sugeriu outro horário','#9b6fe0'],cancelado:['Cancelado','#8a6474'],cancelado_salao:['Cancelado pelo salão','#c2362f']};
+
+/* ---------- dados da cliente ---------- */
+let me={nome:'',tel:'',pedidos:[],salao:''};
+try{Object.assign(me,JSON.parse(localStorage.getItem(CKEY))||{})}catch(e){}
+const guardar=()=>{try{localStorage.setItem(CKEY,JSON.stringify(me))}catch(e){}};
+let qs='';try{qs=new URLSearchParams(location.search).get('s')||'';
+  // link curto: mural-salao.web.app/codigo-do-salao
+  const seg=decodeURIComponent(location.pathname.split('/').filter(Boolean).pop()||'');
+  if(!qs&&seg&&!/\.html?$/i.test(seg)&&!['mural-salao','equipe','admin','404'].includes(seg))qs=seg.toLowerCase()}catch(e){}
+if(qs&&qs!==me.salao){me.salao=qs;guardar()}
+
+/* ---------- dados do salão ---------- */
+let info=null,ocup=[],peds={},fb=null,erro='';
+function lerLocal(){
+  let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!S||!S.config){info=null;erro='local';return}
+  const c=Object.assign({abre:8,fecha:20,dias:[1,2,3,4,5,6],aceitaPedidos:true,whats:''},S.config);
+  info={nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats,aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos||[],profs:(S.profs||[]).map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func}))};
+  ocup=(S.ags||[]).filter(a=>!['cancelado','faltou'].includes(a.status)).map(a=>({profId:a.profId,data:a.data,hora:a.hora,dur:a.dur}));
+  peds={};(S.pedidos||[]).forEach(p=>{if(me.pedidos.includes(p.id))peds[p.id]=p});
+  (S.pedidos||[]).filter(p=>p.status==='pendente'||(p.status==='sugerido')).forEach(p=>{const d=p.status==='sugerido'&&p.sugestao?{...p,...p.sugestao}:p;ocup.push({profId:d.profId,data:d.data,hora:d.hora,dur:p.dur})});
+}
+function gravarPedido(p){
+  if(fb)return fb.collection('pedidos').doc(p.id).set(JSON.parse(JSON.stringify(p))).then(()=>{peds[p.id]=p;desenha()});
+  let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!S){toast('Não foi possível enviar');return}
+  S.pedidos=S.pedidos||[];const i=S.pedidos.findIndex(x=>x.id===p.id);if(i<0)S.pedidos.push(p);else S.pedidos[i]=p;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não foi possível enviar');return Promise.reject(e)}
+  lerLocal();desenha();return Promise.resolve();
+}
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+let subs=[];
+async function conectar(){
+  subs.forEach(u=>u());subs=[];info=null;erro='';$('#logoSalao').classList.add('hide');
+  if(!me.salao){tela='codigo';desenha();return}
+  try{
+    const v='10.12.2';
+    if(!window.firebase)await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-app-compat.js`);
+    if(!firebase.auth)await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-auth-compat.js`);
+    if(!firebase.firestore)await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-firestore-compat.js`);
+    const app=firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
+    const auth=firebase.auth(app);
+    let user=await new Promise(ok=>{const u=auth.onAuthStateChanged(x=>{u();ok(x)})});
+    if(!user)user=(await auth.signInAnonymously()).user;
+    me.uid=user.uid;guardar();
+    fb=firebase.firestore(app).collection('saloes').doc(me.salao);
+    subs.push(fb.collection('publico').doc('info').onSnapshot(d=>{if(d.exists){info=d.data();erro=''}else{info=null;erro='codigo'}desenha()},()=>{erro='rede';desenha()}));
+    subs.push(fb.collection('publico').doc('marca').onSnapshot(d=>{const f=d.exists?d.data().foto:'',im=$('#logoSalao');if(typeof f==='string'&&f.startsWith('data:image/')){im.src=f;im.classList.remove('hide')}else im.classList.add('hide')},()=>{}));
+    subs.push(fb.collection('ocupados').where('data','>=',hoje()).onSnapshot(q=>{ocup=q.docs.map(d=>d.data());desenha()}));
+    me.pedidos.forEach(id=>subs.push(fb.collection('pedidos').doc(id).onSnapshot(d=>{if(d.exists){peds[id]=d.data();desenha()}},()=>{})));
+  }catch(e){erro='rede';desenha()}
+}
+
+/* ---------- agendamento ---------- */
+let tela='inicio',bk={},buscaS='';
+const sv=id=>(info&&info.servicos||[]).find(s=>s.id===id);
+const pr=id=>(info&&info.profs||[]).find(p=>p.id===id);
+const livre=(profId,data,m,dur)=>!ocup.some(o=>o.profId===profId&&o.data===data&&toMin(o.hora)<m+dur&&m<toMin(o.hora)+(+o.dur||30));
+function horarios(data){
+  const s=sv(bk.servicoId);if(!s)return[];const dur=+s.dur||30,ab=(+info.abre||8)*60,fe=(+info.fecha||20)*60;
+  const lista=bk.profId==='qualquer'?info.profs:[pr(bk.profId)].filter(Boolean);
+  let min=ab;if(data===hoje()){const n=new Date();min=Math.max(ab,Math.ceil((n.getHours()*60+n.getMinutes()+30)/30)*30)}
+  const out=[];for(let m=min;m+dur<=fe;m+=30){const p=lista.find(x=>livre(x.id,data,m,dur));if(p)out.push({m,profId:p.id})}
+  return out;
+}
+function proxDias(){const out=[],d=new Date();for(let i=0;out.length<21&&i<60;i++){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);if((info.dias||[1,2,3,4,5,6]).includes(x.getDay()))out.push(dstr(x))}return out}
+
+/* ---------- telas ---------- */
+const PASSO={servico:1,prof:2,hora:3,dados:4};
+function desenha(){
+  const nome=info?info.nome:(erro==='codigo'||tela==='codigo'?'Agendar no salão':'Carregando…');
+  $('#nomeSalao').textContent=nome;document.title=info?'Agendar · '+info.nome:'Agendar no salão';
+  $('#voltar').classList.toggle('hide',!PASSO[tela]);
+  $('#steps').classList.toggle('hide',!PASSO[tela]);
+  [...$('#steps').children].forEach((i,k)=>i.classList.toggle('on',k<(PASSO[tela]||0)));
+  $('#rod').innerHTML=!FIREBASE_CONFIG?'<a href="index.html">Área do salão (equipe)</a>':(me.salao?'<a href="#" id="trocar">Trocar de salão</a>':'');
+  const T=$('#tela');
+  if(tela==='codigo'||(erro==='codigo')){T.innerHTML=`<h2 class="sub">Qual é o seu salão?</h2>
+    <p class="muted">Digite o código que o salão te passou, ou abra o link que ele mandou no WhatsApp.</p>
+    ${erro==='codigo'?'<p style="color:var(--bad);font-weight:700">Não achamos esse código. Confira com o salão.</p>':''}
+    <form id="fCod"><label class="l">Código do salão<input id="cod" autocapitalize="none" autocomplete="off" value="${esc(me.salao)}" required></label><button class="btn">Entrar</button></form>`;return}
+  if(erro==='local'){T.innerHTML=`<div class="vazio"><h2 class="sub">Salão ainda não configurado</h2><p class="muted">Para testar, abra primeiro o app do salão neste aparelho.</p><a class="btn" href="index.html">Abrir app do salão</a></div>`;return}
+  if(erro==='rede'){T.innerHTML='<div class="vazio"><h2 class="sub">Sem conexão</h2><p class="muted">Confira sua internet e tente de novo.</p><button class="btn" id="tentar">Tentar de novo</button></div>';return}
+  if(!info){T.innerHTML='<p class="muted">Carregando o salão…</p>';return}
+  ({inicio:tInicio,servico:tServico,prof:tProf,hora:tHora,dados:tDados,ok:tOk})[tela](T);
+}
+function waSalao(txt){const w=String(info.whats||'').replace(/\D/g,'');return w?`<a class="btn wa" href="https://wa.me/55${w}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Falar com o salão no WhatsApp</a>`:''}
+function tInicio(T){
+  const L=me.pedidos.map(id=>peds[id]).filter(Boolean).sort((a,b)=>(b.criado||0)-(a.criado||0));
+  const fut=L.filter(p=>(p.status==='sugerido'&&p.sugestao?p.sugestao.data:p.data)>=hoje()||p.status==='pendente'||p.status==='sugerido');
+  const pas=L.filter(p=>!fut.includes(p)).slice(0,5);
+  T.innerHTML=`<div class="hero">
+    ${info.aceitaPedidos?'<button class="btn big" data-ir="servico">Agendar horário</button>':'<div class="resumo">O salão não está recebendo pedidos pelo app agora. Fale direto com ele.</div>'}
+    ${waSalao('Olá! Vim pelo app de agendamento.')}</div>
+    <h2 class="sub">Meus horários</h2>
+    ${fut.length?fut.map(cardPed).join(''):'<p class="muted">Você ainda não tem horários marcados por aqui.</p>'}
+    ${pas.length?`<h3 style="font-size:19px;margin:20px 0 10px">Anteriores</h3>${pas.map(cardPed).join('')}`:''}`;
+}
+function cardPed(p){
+  const s=ST[p.status]||[p.status,'#8a6474'],P=pr(p.profId)||{};
+  let extra='';
+  if(p.status==='sugerido'&&p.sugestao){const g=p.sugestao,gp=pr(g.profId)||{};extra=`<div class="sug"><div class="small muted">Novo horário sugerido:</div><div class="q">${esc(fmtD(g.data))} às ${esc(g.hora)}</div><div class="small">com ${esc(gp.nome||'')}</div><div class="two"><button class="btn" data-sim="${esc(p.id)}">Aceitar</button><button class="btn ghost" data-nao="${esc(p.id)}">Não posso</button></div></div>`}
+  if(p.status==='pendente')extra=`<div class="small muted">${p.sugestaoAceita?'Você aceitou o horário sugerido. ':''}O salão vai confirmar em breve.</div><button class="btn ghost" data-canc="${esc(p.id)}" style="min-height:44px;font-size:15px">Cancelar pedido</button>`;
+  if(p.status==='aceito')extra=`<div class="small">Te esperamos! Se precisar desmarcar, fale com o salão.</div>${waSalao(`Olá! Sobre meu horário de ${p.servico} em ${fmtD(p.data)} às ${p.hora}.`)}`;
+  if(['recusado','cancelado_salao'].includes(p.status))extra=`${p.motivo?`<div class="small">Motivo: ${esc(p.motivo)}</div>`:''}<button class="btn ghost" data-ir="servico" style="min-height:44px;font-size:15px">Escolher outro horário</button>`;
+  return`<div class="ped" style="--c:${s[1]}"><span class="st">${esc(s[0])}</span><div class="q">${esc(fmtD(p.data))} às ${esc(p.hora)}</div><div>${esc(p.servico)} com ${esc(P.nome||'')} · ${brl(p.valor)}</div>${extra}</div>`;
+}
+function tServico(T){
+  const q=norm(buscaS),L=info.servicos.filter(s=>!q||norm(s.nome).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
+  T.innerHTML=`<h2 class="sub">Qual serviço?</h2><input id="bS" placeholder="Buscar: corte, unha, escova…" value="${esc(buscaS)}" style="margin-bottom:12px">
+  <div id="lS">${L.map(s=>`<button class="opt ${bk.servicoId===s.id?'on':''}" data-sv="${esc(s.id)}"><span class="g"><b>${esc(s.nome)}</b><span class="small muted">${esc(s.dur)} min</span></span><b>${brl(s.preco)}</b></button>`).join('')||'<p class="muted">Nenhum serviço encontrado.</p>'}</div>`;
+  const b=$('#bS');b.oninput=()=>{buscaS=b.value;const p=b.selectionStart;tServico(T);const n=$('#bS');n.focus();n.setSelectionRange(p,p)};
+}
+function tProf(T){
+  T.innerHTML=`<h2 class="sub">Com quem?</h2>
+  <button class="opt ${bk.profId==='qualquer'?'on':''}" data-pf="qualquer"><span class="av" style="background:var(--rose)">✦</span><span class="g"><b>Qualquer profissional</b><span class="small muted">Mostra mais horários</span></span></button>
+  ${info.profs.map(p=>`<button class="opt ${bk.profId===p.id?'on':''}" data-pf="${esc(p.id)}"><span class="av" style="background:${esc(p.cor)}">${esc((p.nome||'?')[0])}</span><span class="g"><b>${esc(p.nome)}</b><span class="small muted">${esc(p.func||'')}</span></span></button>`).join('')}`;
+}
+function tHora(T){
+  const ds=proxDias();if(!bk.data||!ds.includes(bk.data))bk.data=ds.find(d=>horarios(d).length)||ds[0];
+  const hs=bk.data?horarios(bk.data):[];
+  T.innerHTML=`<h2 class="sub">Que dia e horário?</h2>
+  <div class="dias">${ds.map(d=>{const x=pdate(d);return`<button class="dia ${d===bk.data?'on':''}" data-dia="${d}"><span>${DC[x.getDay()]}</span><b>${x.getDate()}</b><span>${MESES[x.getMonth()]}</span></button>`}).join('')}</div>
+  ${hs.length?`<div class="horas">${hs.map(h=>`<button class="hr ${bk.hora===toH(h.m)?'on':''}" data-hr="${toH(h.m)}" data-p="${esc(h.profId)}">${toH(h.m)}</button>`).join('')}</div>`:'<p class="muted">Sem horários livres nesse dia. Escolha outro dia.</p>'}`;
+}
+function tDados(T){
+  const s=sv(bk.servicoId)||{},p=pr(bk.profReal)||{};
+  T.innerHTML=`<div class="resumo"><div class="q">${esc(fmtD(bk.data))} às ${esc(bk.hora)}</div><div>${esc(s.nome)} com ${esc(p.nome||'')}</div><div class="small muted">${brl(s.preco)} · ${esc(s.dur)} min</div></div>
+  <form id="fD"><label class="l">Seu nome<input id="dN" value="${esc(me.nome)}" autocomplete="name" required></label>
+  <label class="l">Seu celular / WhatsApp<input id="dT" type="tel" inputmode="numeric" maxlength="15" placeholder="(51) 99999-9999" value="${esc(maskTel(me.tel))}" required></label>
+  <label class="l">Observação <span class="small muted">(opcional)</span><input id="dO" placeholder="Ex.: cabelo comprido, alergia…"></label>
+  <button class="btn big">Enviar pedido</button><p class="small muted" style="text-align:center">O horário só fica garantido quando o salão confirmar.</p></form>`;
+  const t=$('#dT');const chk=()=>{const n=t.value.replace(/\D/g,'').length;t.setCustomValidity(n===10||n===11?'':'Digite o celular com DDD')};t.oninput=()=>{t.value=maskTel(t.value);chk()};chk();
+}
+function tOk(T){
+  T.innerHTML=`<div class="ok"><div class="ck">✓</div><h2 class="sub">Pedido enviado!</h2><p class="muted">O ${esc(info.nome)} vai confirmar seu horário. Você acompanha a resposta aqui no app.</p>
+  <button class="btn" data-ir="inicio">Ver meus horários</button>${waSalao(`Olá! Acabei de pedir um horário pelo app: ${bk.servicoNome} em ${fmtD(bk.data)} às ${bk.hora}.`)}</div>`;
+}
+
+/* ---------- ações ---------- */
+document.addEventListener('click',e=>{
+  const c=s=>e.target.closest(s);let b;
+  if(b=c('[data-ir]')){tela=b.dataset.ir;if(tela==='servico'){bk={};buscaS=''}desenha();scrollTo(0,0)}
+  else if(b=c('[data-sv]')){bk.servicoId=b.dataset.sv;bk.hora='';tela='prof';desenha();scrollTo(0,0)}
+  else if(b=c('[data-pf]')){bk.profId=b.dataset.pf;bk.hora='';tela='hora';desenha();scrollTo(0,0)}
+  else if(b=c('[data-dia]')){bk.data=b.dataset.dia;bk.hora='';desenha();b=document.querySelector('.dia.on');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
+  else if(b=c('[data-hr]')){bk.hora=b.dataset.hr;bk.profReal=b.dataset.p;tela='dados';desenha();scrollTo(0,0)}
+  else if(c('#voltar')){tela={servico:'inicio',prof:'servico',hora:'prof',dados:'hora'}[tela]||'inicio';desenha()}
+  else if(b=c('[data-sim]')){const p=peds[b.dataset.sim];if(p&&p.sugestao){gravarPedido({...p,data:p.sugestao.data,hora:p.sugestao.hora,profId:p.sugestao.profId,status:'pendente',sugestaoAceita:true,sugestao:null}).then(()=>toast('Pronto! O salão vai confirmar'),()=>toast('Não foi possível responder agora'))}}
+  else if(b=c('[data-nao]')){const p=peds[b.dataset.nao];if(p){gravarPedido({...p,status:'cancelado',motivo:'Cliente não pôde no horário sugerido'}).then(()=>toast('Tudo bem, você pode pedir outro horário'),()=>toast('Não foi possível responder agora'))}}
+  else if(b=c('[data-canc]')){const p=peds[b.dataset.canc];if(p&&b.dataset.ok){gravarPedido({...p,status:'cancelado',motivo:'Cancelado pela cliente'}).then(()=>toast('Pedido cancelado'),()=>toast('Não foi possível cancelar agora'))}else{b.dataset.ok='1';b.textContent='Toque de novo para cancelar';b.style.background='var(--bad)';b.style.color='#fff'}}
+  else if(c('#tentar'))conectar();
+  else if(c('#trocar')){e.preventDefault();me.salao='';guardar();tela='codigo';conectar()}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='fCod'){me.salao=norm($('#cod').value).replace(/\s+/g,'-');guardar();tela='inicio';conectar()}
+  if(e.target.id==='fD'){
+    const s=sv(bk.servicoId);if(!s)return;
+    if(!livre(bk.profReal,bk.data,toMin(bk.hora),+s.dur||30)){toast('Esse horário acabou de ser ocupado. Escolha outro.');tela='hora';bk.hora='';desenha();return}
+    me.nome=$('#dN').value.trim();me.tel=$('#dT').value.replace(/\D/g,'');
+    const p={id:uid(),cliente:me.nome.slice(0,80),tel:me.tel,servicoId:s.id,servico:s.nome,profId:bk.profReal,data:bk.data,hora:bk.hora,dur:+s.dur||30,valor:+s.preco||0,status:'pendente',criado:Date.now(),obs:$('#dO').value.trim().slice(0,300)};
+    if(fb)p.clienteUid=me.uid;
+    const bt=$('#fD .btn');bt.disabled=true;bt.textContent='Enviando…';
+    gravarPedido(p).then(()=>{
+      me.pedidos.push(p.id);guardar();bk.servicoNome=s.nome;
+      if(fb)subs.push(fb.collection('pedidos').doc(p.id).onSnapshot(d=>{if(d.exists){peds[p.id]=d.data();desenha()}},()=>{}));
+      tela='ok';desenha();scrollTo(0,0);
+    }).catch(err=>{bt.disabled=false;bt.textContent='Enviar pedido';
+      toast(err&&err.code==='permission-denied'?'O salão não está recebendo pedidos agora. Fale com ele no WhatsApp.':'Não foi possível enviar. Confira a internet.')});
+  }
+});
+addEventListener('storage',e=>{if(!FIREBASE_CONFIG&&e.key===KEY){lerLocal();desenha()}});
+setInterval(()=>{if(tela==='hora')desenha()},60000);
+
+if(FIREBASE_CONFIG){if(!me.salao)tela='codigo';desenha();conectar()}
+else{lerLocal();desenha()}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+rules_version = '2';
+// Regras do Mural do Salão + App da cliente + Painel do dono
+// Cole em: Firebase > Firestore Database > Regras > Publicar
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    // Dono do sistema: crie à mão um documento admins/{seu UID} no console
+    function admin() { return logado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    // Conta do salão: membros/{uid} diz de qual salão ela é
+    function membro(sid) {
+      return logado()
+        && exists(/databases/$(database)/documents/membros/$(request.auth.uid))
+        && get(/databases/$(database)/documents/membros/$(request.auth.uid)).data.salaoId == sid;
+    }
+    // Salão com mensalidade em dia (só o dono liga/desliga)
+    function ativo(sid) {
+      return get(/databases/$(database)/documents/saloes/$(sid)).data.ativo == true;
+    }
+
+    match /admins/{uid} {
+      allow read: if logado() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /membros/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || admin());
+      allow write: if admin();
+    }
+
+    match /saloes/{sid} {
+      // Ficha do salão (ativo, vencimento, e-mail): só o dono altera
+      allow read: if admin() || membro(sid);
+      allow write: if admin();
+
+      // O que a cliente pode ver: serviços, nomes das profissionais e horários ocupados (sem nomes de clientes)
+      match /publico/{doc} {
+        allow read: if true;
+        allow write: if (membro(sid) && ativo(sid)) || admin();
+      }
+      match /ocupados/{id} {
+        allow read: if true;
+        allow write: if membro(sid) && ativo(sid);
+      }
+
+      // Pedidos de agendamento feitos pelo app da cliente
+      match /pedidos/{id} {
+        allow list: if membro(sid) || admin();
+        allow get: if membro(sid) || admin()
+          || (logado() && resource.data.clienteUid == request.auth.uid);
+
+        allow create: if logado() && ativo(sid)
+          && request.resource.data.id == id
+          && request.resource.data.clienteUid == request.auth.uid
+          && request.resource.data.status == 'pendente'
+          && request.resource.data.keys().hasOnly(['id','cliente','tel','servicoId','servico','profId','data','hora','dur','valor','status','criado','obs','clienteUid'])
+          && request.resource.data.cliente is string && request.resource.data.cliente.size() > 0 && request.resource.data.cliente.size() <= 80
+          && request.resource.data.tel is string && request.resource.data.tel.size() <= 13
+          && request.resource.data.obs is string && request.resource.data.obs.size() <= 300;
+
+        allow update: if (membro(sid) && ativo(sid))
+          || (logado()
+            && resource.data.clienteUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','data','hora','profId','sugestao','sugestaoAceita','motivo'])
+            && (
+              // cliente cancela um pedido ainda não confirmado
+              (request.resource.data.status == 'cancelado' && resource.data.status in ['pendente','sugerido'])
+              // cliente aceita o horário que o salão sugeriu
+              || (request.resource.data.status == 'pendente' && resource.data.status == 'sugerido'
+                  && request.resource.data.data == resource.data.sugestao.data
+                  && request.resource.data.hora == resource.data.sugestao.hora
+                  && request.resource.data.profId == resource.data.sugestao.profId)
+            ));
+
+        allow delete: if membro(sid) || admin();
+      }
+
+      // Todo o resto (agenda, clientes, caixa, comissões, mural, equipe, serviços, ajustes): só a equipe do salão
+      match /{col}/{doc} {
+        allow read: if membro(sid) || admin();
+        allow write: if membro(sid) && ativo(sid);
+      }
+    }
+  }
+}

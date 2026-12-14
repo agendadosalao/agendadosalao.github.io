@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel do dono</title>
+<meta name="claude:search" content="Painel do dono de um sistema para salões de beleza: cria a conta de cada salão com código, e-mail e senha, liga e suspende o acesso, marca o vencimento da mensalidade e copia o link do app da cliente. Lista de salões com busca, tema rosé escuro.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf0f3,#1c1116);--card:light-dark(#fff,#2a1920);--ink:light-dark(#2b1521,#f7e6ec);--mute:light-dark(#8a6474,#c29aab);--line:light-dark(#f0d6df,#3e2630);--berry:light-dark(#7a1f4a,#4a1230);--rose:light-dark(#d0457a,#f06b9c);--blush:light-dark(#fde3ec,#3a1d2a);--ok:#2f8a5b;--bad:light-dark(#c2362f,#ff8a80);--gold:light-dark(#b07d3c,#e0b071)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Playfair Display",Georgia,serif;line-height:1.1;margin:0}
+button,input{font:inherit;color:inherit}
+input{font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+input:focus,button:focus-visible{outline:2px solid var(--rose);outline-offset:1px}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--rose);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--blush);color:var(--ink)}.btn.red{background:var(--bad)}.btn.green{background:var(--ok)}
+.small{font-size:13px}.muted{color:var(--mute)}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--berry);color:#fff;padding:16px}
+header .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:28px;flex:1}
+main{max-width:1100px;margin:auto;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.kpi b{display:block;font-family:"Playfair Display",Georgia,serif;font-size:32px}
+.kpi.big{background:var(--rose);color:#fff;border:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.sal{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:16px;padding:14px 16px}
+.sal .t{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sal .t b{font-size:18px;flex:1}
+.pill{font-size:12px;font-weight:700;color:#fff;padding:3px 10px;border-radius:999px;background:var(--c)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.logo{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--blush);border:1px solid var(--line);flex:none;display:grid;place-items:center;font-family:"Playfair Display",Georgia,serif;font-size:22px;color:var(--mute)}
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--berry);color:#fff}
+#login form{width:min(380px,100%);display:grid;gap:12px;text-align:center}
+#login input{background:#fff;color:#2b1521;border:0}
+#msg{min-height:22px;color:#ffd1e0;font-weight:700}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:60;font-weight:700}
+.aviso{background:var(--card);border:2px dashed var(--gold);border-radius:18px;padding:16px;margin:16px}
+</style>
+<div class="aviso hide" id="semCfg"><h2>Falta a configuração do Firebase</h2><p>Cole a mesma configuração usada no app do salão em <b>FIREBASE_CONFIG</b>, no começo deste arquivo, e hospede ele junto com os outros.</p></div>
+<section id="login" class="hide">
+  <form id="fL"><h1 style="font-size:40px">Painel do dono</h1><p>Entre com a sua conta de administrador.</p>
+    <input id="lE" type="email" autocomplete="username" placeholder="Seu e-mail" required>
+    <input id="lS" type="password" autocomplete="current-password" placeholder="Senha" required>
+    <button class="btn" style="background:#fff;color:#7a1f4a">Entrar</button><div id="msg"></div></form>
+</section>
+<div id="app" class="hide">
+  <header><div class="in"><h1>Salões</h1><span class="small" id="quem"></span><button class="btn ghost" id="sair">Sair</button></div></header>
+  <main>
+    <div class="kpis" id="kp"></div>
+    <form class="card f" id="fN" style="margin-bottom:16px">
+      <h3 style="grid-column:1/-1">Novo salão</h3>
+      <label>Nome do salão<input id="nN" required placeholder="Studio Bella"></label>
+      <label>Código (vai no link da cliente)<input id="nC" required pattern="[a-z0-9-]{3,40}" placeholder="studio-bella"></label>
+      <label>Senha do salão (mín. 6)<input id="nS" required minlength="6" autocomplete="new-password"></label>
+      <label>Contato da dona (opcional)<input id="nE" placeholder="WhatsApp ou e-mail"></label>
+      <label>Pago até<input id="nV" type="date"></label>
+      <button class="btn">Criar salão</button>
+    </form>
+    <input id="busca" placeholder="Buscar salão por nome, código ou e-mail" style="margin-bottom:12px">
+    <div class="lista" id="lista"></div>
+  </main>
+</div>
+<div id="toast" class="hide"></div>
+<input type="file" id="fotoIn" accept="image/*" class="hide">
+
+<script>
+/* Mesma configuração do Firebase dos outros arquivos */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBpCcUJvGNbCwnL16Hl0ovfgbSbbZmNFls",
+  authDomain: "mural-salao.firebaseapp.com",
+  projectId: "mural-salao",
+  storageBucket: "mural-salao.firebasestorage.app",
+  messagingSenderId: "860418941061",
+  appId: "1:860418941061:web:0c3708fcc88205793689ec"
+};
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2=n=>String(n).padStart(2,'0');
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const br=s=>s?s.split('-').reverse().join('/'):'—';
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('hide'),2400)};
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const slug=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+const linkCli=c=>(location.hostname==='agendadosalao.github.io'||location.hostname.endsWith('.web.app')?location.origin+'/'+encodeURIComponent(c):new URL('cliente.html?s='+encodeURIComponent(c),location.href).href);
+let auth,db,lista=[],busca='';
+
+async function iniciar(){
+  if(!FIREBASE_CONFIG){$('#semCfg').classList.remove('hide');return}
+  const v='10.12.2';
+  await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-app-compat.js`);
+  await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-auth-compat.js`);
+  await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-firestore-compat.js`);
+  const app=firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth(app);db=firebase.firestore(app);
+  auth.onAuthStateChanged(async u=>{
+    if(!u){$('#login').classList.remove('hide');$('#app').classList.add('hide');return}
+    const a=await db.collection('admins').doc(u.uid).get().catch(()=>null);
+    if(!a||!a.exists){$('#msg').textContent='Esta conta não é de administrador. Seu UID: '+u.uid;await auth.signOut();return}
+    $('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=u.email;
+    db.collection('saloes').onSnapshot(q=>{lista=q.docs.map(d=>({id:d.id,...d.data()}));desenha()},()=>toast('Sem permissão para listar salões'));
+  });
+}
+function desenha(){
+  const h=hoje(),at=lista.filter(s=>s.ativo),venc=lista.filter(s=>s.ativo&&s.vence&&s.vence<h);
+  $('#kp').innerHTML=`<div class="kpi big">Salões ativos<b>${at.length}</b></div><div class="kpi">Suspensos<b>${lista.length-at.length}</b></div><div class="kpi">Ativos com mensalidade vencida<b style="color:var(--bad)">${venc.length}</b></div>`;
+  const q=slug(busca).replace(/-/g,' ');
+  const L=lista.filter(s=>!q||slug(s.nome+' '+s.id+' '+s.email).replace(/-/g,' ').includes(q)).sort((a,b)=>(a.vence||'9').localeCompare(b.vence||'9'));
+  $('#lista').innerHTML=L.map(s=>{const vencido=s.vence&&s.vence<h,cor=!s.ativo?'#8a6474':vencido?'#c2362f':'#2f8a5b';return`
+    <div class="sal" style="--c:${cor}">
+      <div class="t">${s.foto?`<img class="logo" src="${esc(s.foto)}" alt="">`:`<span class="logo">${esc((s.nome||'?')[0])}</span>`}<b>${esc(s.nome)}</b><span class="pill">${!s.ativo?'Suspenso':vencido?'Vencido':'Ativo'}</span></div>
+      <div class="small muted">Entra com o código <b>${esc(s.id)}</b>${s.contato?' · contato: '+esc(s.contato):''}</div>
+      <label class="small">Pago até<input type="date" value="${esc(s.vence||'')}" data-vence="${esc(s.id)}"></label>
+      <div class="row">
+        ${s.ativo?`<button class="btn red" data-sus="${esc(s.id)}">Suspender</button>`:`<button class="btn green" data-at="${esc(s.id)}">Reativar</button>`}
+        <button class="btn ghost" data-mes="${esc(s.id)}">+1 mês pago</button>
+        <button class="btn ghost" data-lk="${esc(s.id)}">Copiar link da cliente</button>
+        <button class="btn ghost" data-ns="${esc(s.id)}">Nova senha</button>
+        <button class="btn ghost" data-foto="${esc(s.id)}">${s.foto?'Trocar foto':'Colocar foto'}</button>
+        ${s.foto?`<button class="btn ghost" data-semfoto="${esc(s.id)}">Tirar foto</button>`:''}
+      </div>
+      <form class="row hide" data-nsf="${esc(s.id)}"><input type="text" minlength="6" required placeholder="Senha nova (mín. 6)" autocomplete="new-password" style="flex:1"><button class="btn">Salvar senha</button></form>
+    </div>`}).join('')||'<p class="muted">Nenhum salão ainda. Crie o primeiro acima.</p>';
+}
+$('#fL').addEventListener('submit',async e=>{e.preventDefault();$('#msg').textContent='Entrando…';
+  try{await auth.signInWithEmailAndPassword($('#lE').value.trim(),$('#lS').value);$('#msg').textContent=''}catch(err){$('#msg').textContent='E-mail ou senha errados.'}});
+$('#sair').onclick=()=>auth.signOut();
+$('#busca').oninput=e=>{busca=e.target.value;desenha()};
+$('#nN').oninput=()=>{if(!$('#nC').dataset.mexeu)$('#nC').value=slug($('#nN').value)};
+$('#nC').oninput=()=>{$('#nC').dataset.mexeu='1';$('#nC').value=slug($('#nC').value)};
+$('#fN').addEventListener('submit',async e=>{e.preventDefault();
+  const nome=$('#nN').value.trim(),cod=slug($('#nC').value),contato=$('#nE').value.trim(),senha=$('#nS').value,vence=$('#nV').value||'';
+  const email=cod+'@mural-salao.app';
+  const bt=$('#fN .btn');bt.disabled=true;bt.textContent='Criando…';
+  try{
+    if((await db.collection('saloes').doc(cod).get()).exists)throw{code:'codigo'};
+    // cria a conta do salão numa segunda conexão, para você continuar logado
+    const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec');
+    const cred=await sec.auth().createUserWithEmailAndPassword(email,senha);
+    const uid=cred.user.uid;await sec.auth().signOut();
+    await db.collection('membros').doc(uid).set({salaoId:cod,email,criado:Date.now()});
+    await db.collection('saloes').doc(cod).set({nome,email,contato,uid,versao:1,ativo:true,vence,criado:Date.now()});
+    await db.collection('saloes').doc(cod).collection('publico').doc('login').set({email});
+    await db.collection('saloes').doc(cod).collection('publico').doc('info').set({nome,abre:8,fecha:20,dias:[1,2,3,4,5,6],whats:'',aceitaPedidos:true,servicos:[],profs:[]});
+    e.target.reset();delete $('#nC').dataset.mexeu;toast('Salão criado! Passe o código "'+cod+'" e a senha para a dona.');
+  }catch(err){toast(err.code==='codigo'?'Esse código já existe':err.code==='auth/email-already-in-use'?'Esse código já tem conta':err.code==='auth/weak-password'?'Senha fraca: use 6 ou mais caracteres':'Não foi possível criar: '+(err.code||'erro'))}
+  bt.disabled=false;bt.textContent='Criar salão';
+});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  try{
+    if(d.sus){await db.collection('saloes').doc(d.sus).update({ativo:false});toast('Salão suspenso')}
+    if(d.at){await db.collection('saloes').doc(d.at).update({ativo:true});toast('Salão reativado')}
+    if(d.mes){const s=lista.find(x=>x.id===d.mes);const base=s.vence&&s.vence>hoje()?s.vence:hoje();const [y,m,dd]=base.split('-').map(Number);const n=new Date(y,m,dd);
+      const nv=n.getFullYear()+'-'+pad2(n.getMonth()+1)+'-'+pad2(n.getDate());await db.collection('saloes').doc(d.mes).update({vence:nv,ativo:true});toast('Pago até '+br(nv))}
+    if(d.lk!==undefined&&d.lk){await navigator.clipboard.writeText(linkCli(d.lk)).then(()=>toast('Link copiado'),()=>toast(linkCli(d.lk)))}
+    if(d.foto){fotoPara=d.foto;$('#fotoIn').value='';$('#fotoIn').click()}
+    if(d.semfoto){await gravaFoto(d.semfoto,'');toast('Foto removida')}
+    if(d.ns){const f=document.querySelector(`[data-nsf="${CSS.escape(d.ns)}"]`);f.classList.toggle('hide');if(!f.classList.contains('hide'))f.querySelector('input').focus()}
+  }catch(err){toast('Não foi possível: '+(err.code||'erro'))}
+});
+// Nova senha: cria uma conta nova para o salão e desliga a antiga (os aparelhos pedem login de novo)
+document.addEventListener('submit',async e=>{const id=e.target.dataset&&e.target.dataset.nsf;if(!id)return;e.preventDefault();
+  const s=lista.find(x=>x.id===id),senha=e.target.querySelector('input').value,bt=e.target.querySelector('.btn');
+  bt.disabled=true;bt.textContent='Salvando…';
+  try{
+    const v=(s.versao||1)+1,email=id+'.'+v+'@mural-salao.app';
+    const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec');
+    const cred=await sec.auth().createUserWithEmailAndPassword(email,senha);const uid=cred.user.uid;await sec.auth().signOut();
+    await db.collection('membros').doc(uid).set({salaoId:id,email,criado:Date.now()});
+    await db.collection('saloes').doc(id).collection('publico').doc('login').set({email});
+    await db.collection('saloes').doc(id).update({uid,email,versao:v});
+    if(s.uid&&s.uid!==uid)await db.collection('membros').doc(s.uid).delete().catch(()=>{});
+    toast('Senha trocada. Os aparelhos do salão vão pedir a senha nova.');
+  }catch(err){toast(err.code==='auth/weak-password'?'Senha fraca: use 6 ou mais caracteres':'Não foi possível trocar: '+(err.code||'erro'))}
+  bt.disabled=false;bt.textContent='Salvar senha';
+});
+// Foto/logo do salão: reduz no próprio celular (até 480 px) e grava no Firestore, sem precisar do Storage
+let fotoPara='';
+function reduzFoto(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const M=480,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+async function gravaFoto(id,foto){
+  const ref=db.collection('saloes').doc(id);
+  await ref.update({foto:foto||firebase.firestore.FieldValue.delete()});
+  if(foto)await ref.collection('publico').doc('marca').set({foto});else await ref.collection('publico').doc('marca').delete();
+}
+$('#fotoIn').addEventListener('change',async e=>{const f=e.target.files[0],id=fotoPara;if(!f||!id)return;
+  try{toast('Enviando foto…');const foto=await reduzFoto(f);await gravaFoto(id,foto);toast('Foto do salão salva')}
+  catch(err){toast('Não foi possível usar essa foto: '+(err&&err.code||'tente outra imagem'))}});
+document.addEventListener('change',async e=>{const id=e.target.dataset.vence;if(!id)return;try{await db.collection('saloes').doc(id).update({vence:e.target.value});toast('Vencimento salvo')}catch(err){toast('Não foi possível salvar')}});
+iniciar().catch(()=>toast('Não foi possível carregar o Firebase'));
+}
+</script>
+</body>
+</html>
