@@ -107,7 +107,7 @@ async function iniciar(){
   await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-app-compat.js`);
   await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-auth-compat.js`);
   await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-firestore-compat.js`);
-  const app=firebase.initializeApp(FIREBASE_CONFIG,'dono'); // login separado do app do salãoauth=firebase.auth(app);db=firebase.firestore(app);
+  const app=firebase.initializeApp(FIREBASE_CONFIG,'dono');auth=firebase.auth(app);db=firebase.firestore(app);
   auth.onAuthStateChanged(async u=>{
     if(!u){$('#login').classList.remove('hide');$('#app').classList.add('hide');return}
     const a=await db.collection('admins').doc(u.uid).get().catch(()=>null);
