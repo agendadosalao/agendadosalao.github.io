@@ -23,6 +23,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Cobranças do dono: chave Pix e preços dos planos (só o dono lê e altera)
+    match /cobranca/{doc} {
+      allow read, write: if admin();
+    }
+
     match /membros/{uid} {
       allow read: if logado() && (request.auth.uid == uid || admin());
       allow write: if admin();

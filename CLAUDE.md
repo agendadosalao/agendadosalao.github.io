@@ -31,6 +31,11 @@ O repositório antigo `Brunolemosxd/mural-salao` tem uma cópia dos mesmos arqui
 ## Funcionalidades já feitas (index.html)
 Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = concluir/remarcar/cancelar, pagamento), Pedidos do app da cliente (aceitar/sugerir/recusar), Clientes, Serviços (toda a equipe edita), Painel (resumo, caixa, comissões, equipe, Dados da Empresa com % de perfil), WhatsApp com mensagem pronta + link do Google Maps, feriados nacionais/RS com pergunta na véspera, avisos de fim do teste/plano (7 dias e último dia), backup em arquivo + lembrete semanal, lembrete do horário para a cliente no dia anterior (card no Mural com WhatsApp pronto; `ags.lembrado`), PIN da gerência criado no primeiro acesso, botão de suporte (`SUPORTE_WHATS`).
 
+## Cobranças (admin.html)
+- Planos: Individual (1 prof.) R$ 24,90/mês ou R$ 249/ano · Salão (até 3) R$ 39,90 ou R$ 399 · Salão maior (4+) R$ 59,90 ou R$ 599. Preços editáveis no painel.
+- Pix do dono em `cobranca/config` (só admin; também guardado no localStorage do aparelho). A chave NÃO fica no código.
+- "Cobrar no Pix" gera Pix copia e cola (BR Code estático com CRC16) + QR (qrcode-generator, MIT, embutido) + WhatsApp. "Recebi" grava em `saloes/{sid}`: `pacote, ciclo, valor, pagamentos[]` e estende `vence`.
+
 ## Como trabalhar
 - Antes de publicar: extrair os `<script>` e rodar `node --check`; testar com Playwright numa cópia com `FIREBASE_CONFIG = null` (viewport 390x844). Para o modo nuvem, dá para simular o Firebase com um `window.firebase` falso via `add_init_script`.
 - Cuidado com comentário `//` no meio de linha que tenha mais código depois (já quebrou o painel uma vez).
