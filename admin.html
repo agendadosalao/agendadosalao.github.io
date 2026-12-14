@@ -169,7 +169,9 @@ function desenhaPix(){
   $('#nPk').innerHTML=PLANOS.map(p=>`<option value="${p.id}" ${p.id==='salao'?'selected':''}>${esc(p.nome)} — ${brl(preco(p.id,'mes'))}/mês</option>`).join('');
   $('#cobrSt').textContent=pixPronto()?'· Pix pronto':'· falta cadastrar o seu Pix';
   if(!pixPronto())$('#cobr').open=true}
-async function carregaPix(){try{const d=await db.collection('cobranca').doc('config').get();if(d.exists){PIX=Object.assign(PIX,d.data());localStorage.setItem('dono_pix',JSON.stringify(PIX))}}catch(e){}desenhaPix();desenha()}
+async function carregaPix(){try{const d=await db.collection('cobranca').doc('config').get();if(d.exists){PIX=Object.assign(PIX,d.data());localStorage.setItem('dono_pix',JSON.stringify(PIX))}}catch(e){}
+  if(pixPronto())db.collection('cobranca').doc('publico').set(PIX).catch(()=>toast('Publique as regras do Firestore para o salão ver o seu Pix'));
+  desenhaPix();desenha()}
 $('#fPix').addEventListener('submit',async e=>{e.preventDefault();
   const precos={};document.querySelectorAll('[data-pp]').forEach(i=>{(precos[i.dataset.pp]=precos[i.dataset.pp]||{})[i.dataset.ci]=num(i.value)});
   PIX={tipo:$('#pxT').value,chave:$('#pxK').value.trim(),nome:$('#pxN').value.trim(),cidade:$('#pxC').value.trim(),precos};

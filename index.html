@@ -111,7 +111,7 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
 </style>
 <div id="app" class="hide">
   <header class="top"><div class="luzes" id="luzes"></div><div class="in">
-    <img id="hLogo" class="hide" alt="">
+    <span class="logoW"><img id="hLogo" class="hide" alt=""><i class="gorro" aria-hidden="true"></i></span>
     <h1 id="hNome">Mural do Salão</h1>
     <span class="sync" id="sync">Neste aparelho</span>
     <a class="ajuda hide" id="ajudaBtn" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg><span>Ajuda</span></a>
@@ -239,24 +239,40 @@ label.l{display:grid;gap:4px;font-size:14px;font-weight:500}
 .ajuda{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:linear-gradient(135deg,#3be07a,#1fae55);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap;box-shadow:0 0 0 2px #ffffff33,0 0 18px #25d36688;animation:ajudaGlow 2.6s ease-in-out infinite;flex:none}
 @keyframes ajudaGlow{0%,100%{box-shadow:0 0 0 2px #ffffff33,0 0 10px #25d36655}50%{box-shadow:0 0 0 2px #ffffff55,0 0 24px #25d366cc}}
 @media (max-width:560px){#sync{display:none}#meNome{display:none}.me{padding:6px;position:relative}body.online .me::after{content:'';position:absolute;right:2px;bottom:4px;width:11px;height:11px;border-radius:50%;background:#2fd37a;border:2px solid var(--berry)}.ajuda{padding:0 12px}}
-.planoBar.vipBar{background:linear-gradient(135deg,#c2362f,#d0457a 60%,#7a1f4a);font-size:16px;padding:14px 16px}
-.planoBar.vipBar .dn{font-family:"Playfair Display",Georgia,serif;font-size:30px;line-height:1;margin-right:2px}
+.planoBar.vipBar{background:linear-gradient(135deg,#c2362f,#d0457a 60%,#7a1f4a);font-size:14px;font-weight:500;padding:7px 12px;gap:10px;flex-wrap:nowrap;justify-content:space-between;text-align:left}
+.planoBar.vipBar .vt{flex:1;line-height:1.25}.planoBar.vipBar b{font-weight:800}
+.vipBtn.mini{min-height:36px;padding:0 14px;font-size:14px;flex:none;box-shadow:0 0 0 2px #fff5,0 4px 12px #0003}
 /* ---------- tema de Natal ---------- */
 .luzes{display:none}
-body.natal header.top{position:relative;padding-top:40px;background:linear-gradient(180deg,#4a0f2c,var(--berry))}
+body.natal header.top{position:relative;padding-top:42px;padding-bottom:24px;background:radial-gradient(circle at 15% 120%,#1f7a4a55,transparent 45%),radial-gradient(circle at 90% -20%,#ffd76a33,transparent 40%),linear-gradient(180deg,#3d0a24,var(--berry))}
+body.natal header.top::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:16px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16V7q8-7 16-2t14 1 16-3 14 3 15-2 15 2 14-3 16 4V16z' fill='%23fff'/%3E%3C/svg%3E") repeat-x;background-size:120px 16px;filter:drop-shadow(0 -2px 3px #0002)}
+.logoW{position:relative;flex:none;display:inline-flex}.gorro{display:none}
+body.natal .logoW:not(:has(#hLogo.hide)) .gorro{display:block;position:absolute;left:14px;top:-17px;width:34px;height:26px;transform:rotate(18deg);pointer-events:none}
+.gorro::before{content:'';position:absolute;left:2px;bottom:5px;width:28px;height:22px;background:linear-gradient(160deg,#ff5252,#c62828);clip-path:polygon(0 100%,62% 0,100% 100%);border-radius:4px}
+.gorro::after{content:'';position:absolute;left:14px;top:-4px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:-12px 24px 0 -1px #fff,-5px 25px 0 0 #fff,3px 25px 0 0 #fff,11px 24px 0 -1px #fff}
+body.natal{background-image:radial-gradient(circle at 0 30%,#1f7a4a18,transparent 35%),radial-gradient(circle at 100% 70%,#c6282818,transparent 35%);background-attachment:fixed}
 body.natal .luzes{display:block;position:absolute;left:0;right:0;top:0;height:40px;overflow:hidden;pointer-events:none}
 .luzes svg{position:absolute;inset:0;width:100%;height:40px}
-.luzes i{position:absolute;top:var(--y);width:12px;height:17px;margin-left:-6px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:pisca 1.8s ease-in-out infinite;animation-delay:var(--d)}
-.luzes i::before{content:'';position:absolute;top:-4px;left:3px;width:6px;height:5px;border-radius:2px;background:#2b3a2b}
+.luzes i{position:absolute;top:var(--y);width:13px;height:19px;margin-left:-6.5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:radial-gradient(circle at 35% 30%,#fffb 0 14%,var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000) 100%);box-shadow:0 0 12px 3px var(--c),0 0 26px var(--c);animation:pisca 1.8s ease-in-out infinite;animation-delay:var(--d);transform:rotate(var(--r))}
+.luzes i::before{content:'';position:absolute;top:-5px;left:3.5px;width:6px;height:6px;border-radius:2px;background:linear-gradient(#5d6b5d,#2b3a2b)}
 @keyframes pisca{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.45;filter:brightness(.7);box-shadow:0 0 3px var(--c)}}
 #neve{display:none}
 body.natal #neve{display:block;position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-#neve b{position:absolute;top:-10px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);animation:cai var(--t) linear infinite;animation-delay:var(--d)}
-@keyframes cai{to{transform:translate(var(--v),105vh)}}
+#neve b{position:absolute;top:-24px;left:var(--x);font-weight:400;font-size:var(--s);line-height:1;color:#fff;opacity:var(--o);text-shadow:0 0 6px #fff8;animation:cai var(--t) linear infinite;animation-delay:var(--d)}
+@keyframes cai{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(calc(var(--v)*.6),26vh) rotate(90deg)}50%{transform:translate(calc(var(--v)*-.4),52vh) rotate(180deg)}75%{transform:translate(var(--v),78vh) rotate(270deg)}100%{transform:translate(0,106vh) rotate(360deg)}}
 body.natal #pill{background:radial-gradient(circle at 35% 30%,#ff8a8a,#d4202a 55%,#8e0f16);box-shadow:0 4px 16px #d4202a77}
 body.natal #pill::before{content:'';position:absolute;top:-7px;left:50%;width:12px;height:8px;margin-left:-6px;border-radius:3px 3px 1px 1px;background:linear-gradient(#ffe08a,#c9971f)}
-.natalCard{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#9b1c1c,#c62828);color:#fff;border-radius:20px;padding:14px 16px;margin-bottom:16px;box-shadow:0 8px 22px #9b1c1c44}
-.natalCard .ar{font-size:38px;line-height:1}.natalCard b{font-size:17px}.natalCard .lk{color:#ffd1d1;background:none;border:0;padding:4px 0;font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px}
+.natalCard{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;color:#fff;border-radius:22px;padding:22px 16px 16px;margin-bottom:16px;border:2px solid #f3c85a;
+  background:radial-gradient(circle at 90% 10%,#ff8a8a55,transparent 45%),radial-gradient(circle at 8% 100%,#1f7a4a66,transparent 50%),linear-gradient(135deg,#6d0d16,#c62828 55%,#8e1b1b);box-shadow:0 10px 26px #9b1c1c55,inset 0 0 0 1px #fff2}
+.natalCard::before{content:'';position:absolute;left:0;right:0;top:0;height:9px;background:repeating-linear-gradient(-45deg,#fff 0 9px,#e53935 9px 18px);opacity:.95}
+.natalCard::after{content:'';position:absolute;inset:0;background-image:radial-gradient(#fff6 1px,transparent 1.6px);background-size:22px 22px;opacity:.35;pointer-events:none}
+.natalCard .ar{font-size:44px;line-height:1;filter:drop-shadow(0 0 10px #ffe08a99);animation:balanca 3s ease-in-out infinite;transform-origin:50% 100%;position:relative;z-index:1}
+.natalCard .ttl{display:block;font-family:"Playfair Display",Georgia,serif;font-size:21px;line-height:1.15;background:linear-gradient(90deg,#fff3c4,#f3c85a,#fff3c4);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:2px}
+.natalCard .pres{font-size:30px;position:relative;z-index:1;animation:pula 2.4s ease-in-out infinite}
+.natalCard .bri{position:absolute;left:var(--l);top:var(--t);font-style:normal;color:#ffe08a;font-size:14px;animation:cintila 2.4s ease-in-out infinite;animation-delay:var(--d);z-index:1}
+@keyframes balanca{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes pula{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-6px) rotate(-6deg)}90%{transform:translateY(0) rotate(4deg)}}
+@keyframes cintila{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
 .planoBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:var(--gold);color:#fff;padding:12px 16px;font-weight:700;text-align:center}.planoBar.fim{background:var(--bad)}.planoBar a{color:#fff;background:#ffffff2e;border-radius:999px;padding:6px 14px;text-decoration:none;white-space:nowrap}
 .cb{position:relative}.cbl{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 10px 30px #2b152133}
 .cbl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:16px}.cbl button:hover{background:var(--blush)}.cbl [data-novo]{color:var(--rose);font-weight:700}
@@ -385,7 +401,7 @@ async function conectar(){
     if(user&&user.isAnonymous){await auth.signOut();user=null}
     if(!user){nuvem(true);$('#sync').textContent='Entrar';return}
     nuvem(false);contaEmail=user.email||'';
-    const db=firebase.firestore(app);
+    const db=firebase.firestore(app);dbG=db;
     const m=await db.collection('membros').doc(user.uid).get();
     if(!m.exists||!m.data().salaoId){nuvem(true,'A senha do salão foi trocada ou o acesso foi removido. Entre com a senha nova.');await auth.signOut();return}
     SID=m.data().salaoId;
@@ -395,7 +411,7 @@ async function conectar(){
     metaPronto=false;S.config={nome:'Salão',pinGerente:'',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
     let temMeta=false;const pronto=new Set();
     fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||'',pacote:x.pacote||'',ciclo:x.ciclo||''};setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
-    db.collection('cobranca').doc('publico').get().then(d=>{if(d.exists){COBR=d.data();render()}}).catch(()=>{});
+    carregaCobr();
     fb.collection('meta').doc('config').onSnapshot(d=>{if(d.exists){temMeta=true;S.config=Object.assign(S.config,d.data(),{exemplo:false})}metaPronto=true;pronto.add('meta');render()});
     COLS.forEach(c=>fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());
       if(!pronto.has(c)){pronto.add(c);if(pronto.size===COLS.length+1&&salaoAtivo){S.ags.filter(a=>a.data>=hoje()).forEach(a=>espelho(a));publicar()}}
@@ -933,16 +949,17 @@ function montaNatal(){const on=natalLigado();document.body.classList.toggle('nat
   if(!on){$('#luzes').innerHTML='';$('#neve').innerHTML='';return}
   const W=Math.max(innerWidth,360),n=Math.round(W/34),cores=['#ff4d4d','#ffd23f','#3ddc84','#4da3ff','#ff7ad9'];
   if($('#luzes').dataset.w!=String(W)){$('#luzes').dataset.w=W;let path='M0 8',bs='';
-    for(let i=0;i<=n;i++){const x=i*W/n;if(i)path+=` Q ${x-W/n/2} 26 ${x} 8`;}
-    for(let i=0;i<n;i++){const x=(i+.5)*W/n;bs+=`<i style="left:${x}px;--y:17px;--c:${cores[i%5]};--d:${(i%3)*.6}s"></i>`}
+    for(let i=0;i<=n;i++){const x=i*W/n;if(i)path+=` Q ${x-W/n/2} 30 ${x} 8`;}
+    for(let i=0;i<n;i++){const x=(i+.5)*W/n;bs+=`<i style="left:${x}px;--y:18px;--c:${cores[i%5]};--d:${(i%3)*.6}s;--r:${(i%2?8:-8)}deg"></i>`}
     $('#luzes').innerHTML=`<svg viewBox="0 0 ${W} 40" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#2b3a2b" stroke-width="2"/></svg>${bs}`}
-  if(!$('#neve').childElementCount){let h='';for(let i=0;i<28;i++){const sz=2+Math.random()*3;h+=`<b style="--x:${Math.random()*100}%;--s:${sz}px;--o:${(.25+Math.random()*.5).toFixed(2)};--t:${(9+Math.random()*10).toFixed(1)}s;--d:${(-Math.random()*18).toFixed(1)}s;--v:${(Math.random()*60-30).toFixed(0)}px"></b>`}$('#neve').innerHTML=h}}
+  if(!$('#neve').childElementCount){let h='';const fl=['❄\uFE0E','❅\uFE0E','❆\uFE0E','•','•'];for(let i=0;i<26;i++){const f=fl[i%5],sz=f==='•'?6+Math.random()*6:9+Math.random()*9;h+=`<b style="--x:${Math.random()*100}%;--s:${sz.toFixed(0)}px;--o:${(.3+Math.random()*.45).toFixed(2)};--t:${(11+Math.random()*10).toFixed(1)}s;--d:${(-Math.random()*20).toFixed(1)}s;--v:${(Math.random()*50+15).toFixed(0)}px">${f}</b>`}$('#neve').innerHTML=h}}
 function setNatal(on){try{localStorage.setItem('salaoMural_natal',on?'on':'off')}catch(e){}montaNatal();render()}
 addEventListener('resize',()=>{if(natalLigado())montaNatal()});
-const natalCard=()=>natalLigado()?`<div class="natalCard"><span class="ar">🎄</span><div style="flex:1"><b>Boas festas, ${esc(S.config.nome)}!</b><div class="small">Que ${new Date().getMonth()===0?new Date().getFullYear():new Date().getFullYear()+1} venha com a agenda cheia ✨</div><button class="lk" data-natal="off">Usar o tema padrão</button></div></div>`:'';
+const natalCard=()=>natalLigado()?`<div class="natalCard"><span class="ar">🎄</span><div style="flex:1;position:relative;z-index:1"><b class="ttl">Boas festas, ${esc(S.config.nome)}!</b><div class="small">Que ${new Date().getMonth()===0?new Date().getFullYear():new Date().getFullYear()+1} venha com a agenda cheia ✨</div></div><span class="pres">🎁</span><i class="bri" style="--l:62%;--t:14%;--d:0s">✦</i><i class="bri" style="--l:88%;--t:70%;--d:.8s">✦</i><i class="bri" style="--l:40%;--t:78%;--d:1.6s">✧</i></div>`:'';
 /* ---------- planos VIP: a dona escolhe o plano e paga no Pix ---------- */
 const PLANOS=[{id:'individual',nome:'Individual',desc:'1 profissional',mes:24.9,ano:249},{id:'salao',nome:'Salão',desc:'até 3 profissionais',mes:39.9,ano:399},{id:'maior',nome:'Salão maior',desc:'4 ou mais profissionais',mes:59.9,ano:599}];
-let COBR=null;
+let COBR=null,dbG=null;
+function carregaCobr(){if(!dbG)return Promise.resolve();return dbG.collection('cobranca').doc('publico').get().then(d=>{if(d.exists)COBR=d.data()}).catch(err=>console.warn('Pix do suporte indisponível',err&&err.code))}
 const precoP=(pk,ci)=>{const p=PLANOS.find(x=>x.id===pk)||PLANOS[1],o=((COBR||{}).precos||{})[p.id]||{};return o[ci]!=null?+o[ci]:p[ci]};
 const planoSugerido=()=>{if(PLANOS.some(p=>p.id===plano.pacote))return plano.pacote;const e=(S.config.planoEscolhido||{}).pacote;if(PLANOS.some(p=>p.id===e))return e;const n=S.profs.length;return n<=1?'individual':n<=3?'salao':'maior'};
 const pixOk=()=>!!(COBR&&COBR.chave&&COBR.nome&&COBR.cidade);
@@ -960,7 +977,8 @@ function escolherPlano(){let pk=planoSugerido(),ci=(S.config.planoEscolhido||{})
   modal('👑 Escolha seu plano VIP',`<p class="muted" style="margin:-6px 0 12px">Continue com a agenda, o mural, os pedidos das clientes e o painel, sem parar.</p><div id="vpCorpo"></div>`,()=>{tela();
     $('#mBody').onclick=e=>{const b=e.target.closest('[data-vpk],[data-vci],#vpOk');if(!b)return;
       if(b.dataset.vpk){pk=b.dataset.vpk;tela()}else if(b.dataset.vci){ci=b.dataset.vci;tela()}else pagarPlano(pk,ci)}})}
-function pagarPlano(pk,ci){const p=PLANOS.find(x=>x.id===pk),v=precoP(pk,ci),cic=ci==='ano'?'anual':'mensal';
+async function pagarPlano(pk,ci){if(!pixOk()){const b=$('#vpOk');if(b){b.disabled=true;b.textContent='Carregando o Pix…'}await carregaCobr()}
+  const p=PLANOS.find(x=>x.id===pk),v=precoP(pk,ci),cic=ci==='ano'?'anual':'mensal';
   S.config.planoEscolhido={pacote:pk,ciclo:ci,valor:v,ts:Date.now()};if(fb&&salaoAtivo)saveConfig();
   const n=String(SUPORTE_WHATS||'').replace(/\D/g,''),cod=pixOk()?brCode(v):'';
   const msg=`Olá! Sou do salão ${S.config.nome} (código ${SID}). Escolhi o plano VIP ${p.nome} ${cic}: ${brl(v)}.`+(cod?' Já fiz o Pix! Segue o comprovante:':' Pode me mandar o Pix?');
@@ -981,7 +999,7 @@ function textoPlano(d){const np=nomePlano();
   return`Seu ${np} termina em ${d} dia${d>1?'s':''} (${dataBr(plano.vence)}). Escolha seu plano VIP para continuar.`}
 function planoBar(){
   if(!fb||!ME||!isG())return'';const d=diasPlano();if(d===null||(plano.tipo!=='teste'&&d>7))return'';
-  if(d>0){const l=suporteLink();return`<div class="planoBar vipBar"><span><span class="dn">${d}</span> ${d===1?'dia':'dias'} para acabar o seu ${nomePlano()} (${dataBr(plano.vence)})</span><button class="vipBtn" data-vip style="min-height:50px;font-size:17px;padding:0 24px">👑 Quero ser VIP</button></div>`}
+  if(d>0)return`<div class="planoBar vipBar"><span class="vt">⏳ <b>${d} ${d===1?'dia':'dias'}</b> para acabar o seu ${nomePlano()}</span><button class="vipBtn mini" data-vip>👑 Ser VIP</button></div>`;
   const l=suporteLink();
   return`<div class="planoBar ${d<=0?'fim':''}"><span>${esc(textoPlano(d))}</span><button class="lk" data-vip style="color:#fff;background:#ffffff2e;border-radius:999px;padding:6px 14px;text-decoration:none">👑 Escolher meu plano</button>${l?`<a href="${l}" target="_blank" rel="noopener">Suporte</a>`:''}</div>`}
 function checaPlano(){
