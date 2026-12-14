@@ -1,0 +1,38 @@
+# Agenda do Salão — contexto para o Claude Code
+
+App para salões de beleza do Bruno (dono do OrçaOn). Ele vende a mensalidade pessoalmente; a cliente do salão usa de graça.
+Tudo em português do Brasil, tema rosé/berry, feito para celular. Sem build: HTML/CSS/JS puros, um arquivo por app.
+
+## Endereços (GitHub Pages da organização `agendadosalao`)
+- `/` → `index.html` — app da equipe do salão
+- `/admin` → `admin.html` — painel do dono (Bruno)
+- `/codigo-do-salao` → `404.html` (cópia do `cliente.html`) — app da cliente com link curto
+- `cliente.html?s=codigo` também funciona
+
+**Sempre que mudar `cliente.html`, copie para `404.html`** (`cp cliente.html 404.html`).
+
+O repositório antigo `Brunolemosxd/mural-salao` tem uma cópia dos mesmos arquivos (links antigos). Este aqui é o principal.
+
+## Firebase (projeto `mural-salao`, plano grátis Spark)
+- Config já embutida em `FIREBASE_CONFIG` nos 3 arquivos. Com `null`, o app roda só no aparelho (localStorage) com dados de exemplo — é assim que se testa localmente.
+- Auth: e-mail/senha (conta do salão = `codigo@mural-salao.app`, ou `codigo.N@...` depois de trocar a senha) e Anônimo (cliente).
+- Cada app usa uma instância Firebase com nome próprio para não dividir o login no mesmo navegador: equipe = padrão, cliente = `'cliente'`, painel = `'dono'`.
+- Regras em `firestore.rules` (publicar no console: Firestore › Regras). Admin = doc `admins/{uid}`.
+
+### Dados
+- `membros/{uid}` → `{salaoId}` (liga a conta ao salão)
+- `saloes/{sid}` → ficha: `nome, ativo, vence, plano ('teste'|'pago'), foto, uid, email, versao, contato` — só o admin escreve
+- `saloes/{sid}/meta/config` → configuração do salão (nome, pinGerente, abre, fecha, dias, endereco, whats, instagram, tipo, logo, diasEsp, aceitaPedidos, ultimoBackup)
+- `saloes/{sid}/{profs,servicos,ags,avisos,clientes,caixa,pedidos}` → dados da equipe
+- `saloes/{sid}/publico/info` e `publico/marca` → o que a cliente vê (serviços, profissionais, horários, foto)
+- `saloes/{sid}/publico/login` → e-mail interno para entrar só com o código
+- `saloes/{sid}/ocupados/{agId}` → horários ocupados sem nome de cliente (espelho da agenda)
+
+## Funcionalidades já feitas (index.html)
+Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = concluir/remarcar/cancelar, pagamento), Pedidos do app da cliente (aceitar/sugerir/recusar), Clientes, Serviços (toda a equipe edita), Painel (resumo, caixa, comissões, equipe, Dados da Empresa com % de perfil), WhatsApp com mensagem pronta + link do Google Maps, feriados nacionais/RS com pergunta na véspera, avisos de fim do teste/plano (7 dias e último dia), backup em arquivo + lembrete semanal, PIN da gerência criado no primeiro acesso, botão de suporte (`SUPORTE_WHATS`).
+
+## Como trabalhar
+- Antes de publicar: extrair os `<script>` e rodar `node --check`; testar com Playwright numa cópia com `FIREBASE_CONFIG = null` (viewport 390x844). Para o modo nuvem, dá para simular o Firebase com um `window.firebase` falso via `add_init_script`.
+- Cuidado com comentário `//` no meio de linha que tenha mais código depois (já quebrou o painel uma vez).
+- Commit e push direto na `main`; o GitHub Pages publica em ~1 minuto.
+- O Bruno fala português, prefere respostas curtas e testa pelo celular.
