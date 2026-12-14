@@ -138,7 +138,7 @@ async function conectar(){
     if(!window.firebase)await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-app-compat.js`);
     if(!firebase.auth)await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-auth-compat.js`);
     if(!firebase.firestore)await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-firestore-compat.js`);
-    const app=firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
+    const app=firebase.apps.find(a=>a.name==='cliente')||firebase.initializeApp(FIREBASE_CONFIG,'cliente'); // login separado do app da equipe
     const auth=firebase.auth(app);
     let user=await new Promise(ok=>{const u=auth.onAuthStateChanged(x=>{u();ok(x)})});
     if(!user)user=(await auth.signInAnonymously()).user;

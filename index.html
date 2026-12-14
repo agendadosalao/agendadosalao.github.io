@@ -333,7 +333,8 @@ async function conectar(){
     if(!firebase.firestore)await load(`https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-firestore-compat.js`);
     const app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg);
     auth=firebase.auth(app);
-    const user=await new Promise(ok=>{const u=auth.onAuthStateChanged(x=>{u();ok(x)})});
+    let user=await new Promise(ok=>{const u=auth.onAuthStateChanged(x=>{u();ok(x)})});
+    if(user&&user.isAnonymous){await auth.signOut();user=null}
     if(!user){nuvem(true);$('#sync').textContent='Entrar';return}
     nuvem(false);contaEmail=user.email||'';
     const db=firebase.firestore(app);
