@@ -115,7 +115,7 @@ function lerLocal(){
   let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!S||!S.config){info=null;erro='local';return}
   const c=Object.assign({abre:8,fecha:20,dias:[1,2,3,4,5,6],aceitaPedidos:true,whats:''},S.config);
-  info={nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats,aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos||[],profs:(S.profs||[]).map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func}))};
+  info={nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats,endereco:c.endereco||'',aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos||[],profs:(S.profs||[]).map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func}))};
   ocup=(S.ags||[]).filter(a=>!['cancelado','faltou'].includes(a.status)).map(a=>({profId:a.profId,data:a.data,hora:a.hora,dur:a.dur}));
   peds={};(S.pedidos||[]).forEach(p=>{if(me.pedidos.includes(p.id))peds[p.id]=p});
   (S.pedidos||[]).filter(p=>p.status==='pendente'||(p.status==='sugerido')).forEach(p=>{const d=p.status==='sugerido'&&p.sugestao?{...p,...p.sugestao}:p;ocup.push({profId:d.profId,data:d.data,hora:d.hora,dur:p.dur})});
@@ -184,6 +184,7 @@ function desenha(){
   if(!info){T.innerHTML='<p class="muted">Carregando o salão…</p>';return}
   ({inicio:tInicio,servico:tServico,prof:tProf,hora:tHora,dados:tDados,ok:tOk})[tela](T);
 }
+function mapaBtn(){return info.endereco?`<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(info.endereco)}" target="_blank" rel="noopener">📍 Como chegar</a><div class="small muted" style="text-align:center;margin-top:-4px">${esc(info.endereco)}</div>`:''}
 function waSalao(txt){const w=String(info.whats||'').replace(/\D/g,'');return w?`<a class="btn wa" href="https://wa.me/55${w}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Falar com o salão no WhatsApp</a>`:''}
 function tInicio(T){
   const L=me.pedidos.map(id=>peds[id]).filter(Boolean).sort((a,b)=>(b.criado||0)-(a.criado||0));
@@ -191,7 +192,7 @@ function tInicio(T){
   const pas=L.filter(p=>!fut.includes(p)).slice(0,5);
   T.innerHTML=`<div class="hero">
     ${info.aceitaPedidos?'<button class="btn big" data-ir="servico">Agendar horário</button>':'<div class="resumo">O salão não está recebendo pedidos pelo app agora. Fale direto com ele.</div>'}
-    ${waSalao('Olá! Vim pelo app de agendamento.')}</div>
+    ${waSalao('Olá! Vim pelo app de agendamento.')}${mapaBtn()}</div>
     <h2 class="sub">Meus horários</h2>
     ${fut.length?fut.map(cardPed).join(''):'<p class="muted">Você ainda não tem horários marcados por aqui.</p>'}
     ${pas.length?`<h3 style="font-size:19px;margin:20px 0 10px">Anteriores</h3>${pas.map(cardPed).join('')}`:''}`;
@@ -201,7 +202,7 @@ function cardPed(p){
   let extra='';
   if(p.status==='sugerido'&&p.sugestao){const g=p.sugestao,gp=pr(g.profId)||{};extra=`<div class="sug"><div class="small muted">Novo horário sugerido:</div><div class="q">${esc(fmtD(g.data))} às ${esc(g.hora)}</div><div class="small">com ${esc(gp.nome||'')}</div><div class="two"><button class="btn" data-sim="${esc(p.id)}">Aceitar</button><button class="btn ghost" data-nao="${esc(p.id)}">Não posso</button></div></div>`}
   if(p.status==='pendente')extra=`<div class="small muted">${p.sugestaoAceita?'Você aceitou o horário sugerido. ':''}O salão vai confirmar em breve.</div><button class="btn ghost" data-canc="${esc(p.id)}" style="min-height:44px;font-size:15px">Cancelar pedido</button>`;
-  if(p.status==='aceito')extra=`<div class="small">Te esperamos! Se precisar desmarcar, fale com o salão.</div>${waSalao(`Olá! Sobre meu horário de ${p.servico} em ${fmtD(p.data)} às ${p.hora}.`)}`;
+  if(p.status==='aceito')extra=`<div class="small">Te esperamos! Se precisar desmarcar, fale com o salão.</div>${mapaBtn()}${waSalao(`Olá! Sobre meu horário de ${p.servico} em ${fmtD(p.data)} às ${p.hora}.`)}`;
   if(['recusado','cancelado_salao'].includes(p.status))extra=`${p.motivo?`<div class="small">Motivo: ${esc(p.motivo)}</div>`:''}<button class="btn ghost" data-ir="servico" style="min-height:44px;font-size:15px">Escolher outro horário</button>`;
   return`<div class="ped" style="--c:${s[1]}"><span class="st">${esc(s[0])}</span><div class="q">${esc(fmtD(p.data))} às ${esc(p.hora)}</div><div>${esc(p.servico)} com ${esc(P.nome||'')} · ${brl(p.valor)}</div>${extra}</div>`;
 }
