@@ -35,6 +35,7 @@ Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = conclu
 - Planos: Individual (1 prof.) R$ 24,90/mês ou R$ 249/ano · Salão (até 3) R$ 39,90 ou R$ 399 · Salão maior (4+) R$ 59,90 ou R$ 599. Preços editáveis no painel.
 - Pix do dono em `cobranca/config` (só admin; também guardado no localStorage do aparelho). A chave NÃO fica no código.
 - "Cobrar no Pix" gera Pix copia e cola (BR Code estático com CRC16) + QR (qrcode-generator, MIT, embutido) + WhatsApp. "Recebi" grava em `saloes/{sid}`: `pacote, ciclo, valor, pagamentos[]` e estende `vence`.
+- Botão "Passo a passo da tela inicial" no cartão do salão: envia `ajuda/tela-inicial-{android,iphone}.jpg` pelo compartilhar do aparelho (navigator.share com arquivos); sem suporte, abre o WhatsApp com o link das imagens.
 - O painel copia o Pix e os preços para `saloes/{sid}.cobr` de cada salão (ao abrir e ao salvar); o app da equipe lê dali (e tenta `cobranca/publico` como reserva). No app da equipe, a gerência vê o card VIP no Mural (dias restantes do teste, ou do plano quando faltam ≤7 dias) e escolhe o plano; a escolha vai para `meta/config.planoEscolhido` e aparece no painel do dono (já selecionada no "Cobrar").
 
 ## Como trabalhar

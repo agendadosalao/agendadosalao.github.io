@@ -190,7 +190,7 @@ $('#fPix').addEventListener('submit',async e=>{e.preventDefault();
   try{await db.collection('cobranca').doc('config').set(PIX);await db.collection('cobranca').doc('publico').set(PIX);toast('Pix e preços salvos')}
   catch(err){toast('Salvo neste aparelho. Para valer nos outros, publique as regras novas do Firestore.')}});
 
-function modal(t,html,mount){$('#mBox').innerHTML=`<div class="mh"><h2>${esc(t)}</h2><button class="x" data-fecha aria-label="Fechar">×</button></div>${html}`;$('#modal').classList.remove('hide');mount&&mount()}
+function modal(t,html,mount){$('#mBox').onclick=null;$('#mBox').innerHTML=`<div class="mh"><h2>${esc(t)}</h2><button class="x" data-fecha aria-label="Fechar">×</button></div>${html}`;$('#modal').classList.remove('hide');mount&&mount()}
 const fechaM=()=>$('#modal').classList.add('hide');
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-fecha]'))fechaM()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fechaM()});
@@ -261,6 +261,26 @@ function boasVindas(id,senha,extra){const s=Object.assign({},lista.find(x=>x.id=
     att();$('#bvS').oninput=att;
     $('#bvM').oninput=()=>{const t=telDe(s);$('#bvWa').querySelector('a').href=`https://wa.me/${t}?text=${encodeURIComponent($('#bvM').value)}`};
     $('#bvC').onclick=()=>navigator.clipboard.writeText($('#bvM').value).then(()=>toast('Mensagem copiada'),()=>{$('#bvM').select();toast('Segure no texto e toque em Copiar')})})}
+/* imagens do passo a passo para colocar o app na tela inicial (pasta ajuda/) */
+const IMGS={android:{nome:'Android',arq:'ajuda/tela-inicial-android.jpg'},iphone:{nome:'iPhone',arq:'ajuda/tela-inicial-iphone.jpg'}};
+const urlImg=a=>new URL(a,location.href).href;
+const TXT_TELA='Para deixar o app na tela do seu celular, é só seguir esses passos. Leva 10 segundinhos! 📲💖';
+const imgFiles={};
+const pegaImg=k=>imgFiles[k]||(imgFiles[k]=fetch(IMGS[k].arq).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new File([b],'passo-a-passo-'+k+'.jpg',{type:'image/jpeg'})).catch(e=>{delete imgFiles[k];throw e}));
+async function mandaImgs(id,quais){const s=lista.find(x=>x.id===id)||{},t=telDe(s);
+  try{const files=await Promise.all(quais.map(pegaImg));
+    if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,text:TXT_TELA});return}
+  }catch(err){if(err&&err.name==='AbortError')return}
+  const txt=TXT_TELA+'\n\n'+quais.map(k=>IMGS[k].nome+': '+urlImg(IMGS[k].arq)).join('\n');
+  window.open(`https://wa.me/${t}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
+  toast('Este aparelho não envia imagem direto: mandei o link das imagens')}
+function telaInicial(id){const s=lista.find(x=>x.id===id)||{};
+  modal('Tela inicial · '+(s.nome||id),`<p class="small muted" style="margin:-6px 0 10px">Toque para enviar. Vai abrir o compartilhar: escolha o <b>WhatsApp</b> e a conversa ${s.contato?'de '+esc(s.contato):'da dona'}. O texto vai junto com a imagem.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${Object.entries(IMGS).map(([k,v])=>`<div style="display:grid;gap:8px"><img src="${v.arq}" alt="Passo a passo ${v.nome}" style="width:100%;border-radius:12px;border:1px solid var(--line)"><button class="btn" data-envimg="${k}">Enviar ${v.nome}</button></div>`).join('')}</div>
+    <button class="btn green" data-envimg="android,iphone" style="width:100%;margin-top:12px">Enviar as duas</button>
+    <p class="small muted" style="margin:10px 0 0">Não sabe qual celular ela usa? Mande as duas.</p>`,()=>{
+    Object.keys(IMGS).forEach(k=>pegaImg(k).catch(()=>{}));
+    $('#mBox').onclick=e=>{const b=e.target.closest('[data-envimg]');if(b)mandaImgs(id,b.dataset.envimg.split(','))}})}
 function editaContato(id){const s=lista.find(x=>x.id===id);if(!s)return;
   modal('Contato · '+(s.nome||id),`<form id="fCt" style="display:grid;gap:12px">
     <label>WhatsApp da dona<input id="cW" type="tel" inputmode="numeric" maxlength="15" required placeholder="(51) 99999-9999" value="${esc(maskTel(s.contato))}"></label>
@@ -304,6 +324,7 @@ function desenha(){
       <label class="small">Pago até<input type="date" value="${esc(s.vence||'')}" data-vence="${esc(s.id)}"></label>
       <div class="row">
         <button class="btn green" data-boas="${esc(s.id)}">📲 Mensagem de boas-vindas</button>
+        <button class="btn ghost" data-tela="${esc(s.id)}">🖼️ Passo a passo da tela inicial</button>
         <button class="btn" data-cobrar="${esc(s.id)}">💰 Cobrar no Pix</button>
         ${s.ativo?`<button class="btn red" data-sus="${esc(s.id)}">Suspender</button>`:`<button class="btn green" data-at="${esc(s.id)}">Reativar</button>`}
         <button class="btn ghost" data-mes="${esc(s.id)}">+1 mês pago</button>
@@ -353,6 +374,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
       b.disabled=false;b.textContent='Baixar backup';toast('Backup baixado');return}
     if(d.cobrar){cobrar(d.cobrar);return}
     if(d.ct){editaContato(d.ct);return}
+    if(d.tela){telaInicial(d.tela);return}
     if(d.boas){boasVindas(d.boas,(lista.find(x=>x.id===d.boas)||{}).senha||'');return}
     if(d.hist){historico(d.hist);return}
     if(d.vs){verSenha[d.vs]=!verSenha[d.vs];desenha();return}
