@@ -134,7 +134,7 @@ let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('h
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 const slug=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 const linkCli=c=>(location.hostname==='agendadosalao.github.io'||location.hostname.endsWith('.web.app')?location.origin+'/'+encodeURIComponent(c):new URL('cliente.html?s='+encodeURIComponent(c),location.href).href);
-let auth,db,lista=[],busca='',pins={},pinSub={},verPin={},quer={};
+let auth,db,lista=[],busca='',pins={},pinSub={},verPin={},quer={},verSenha={};
 
 /* ---------- planos e Pix ---------- */
 const PLANOS=[{id:'individual',nome:'Individual',desc:'1 profissional (ex.: manicure sozinha)',mes:24.9,ano:249},{id:'salao',nome:'Salão',desc:'até 3 profissionais',mes:39.9,ano:399},{id:'maior',nome:'Salão maior',desc:'4 ou mais profissionais',mes:59.9,ano:599}];
@@ -249,7 +249,7 @@ Pode mandar para as clientes e colocar na bio do Instagram. Elas escolhem o serv
 
 Qualquer dúvida, é só me chamar aqui! 😊`}
 function boasVindas(id,senha,extra){const s=Object.assign({},lista.find(x=>x.id===id)||{},extra||{});
-  modal('Boas-vindas · '+(s.nome||id),`<label class="small">Senha do salão <span class="muted">(${senha?'a que você acabou de criar':'digite para ir junto na mensagem'})</span><input id="bvS" value="${esc(senha)}" autocomplete="off" placeholder="senha do salão"></label>
+  modal('Boas-vindas · '+(s.nome||id),`<label class="small">Senha do salão <span class="muted">(vai junto na mensagem)</span><input id="bvS" value="${esc(senha)}" autocomplete="off" placeholder="senha do salão"></label>
     <label class="small" style="margin-top:10px">Mensagem<textarea id="bvM" rows="12" style="font-size:14px"></textarea></label>
     <div id="bvWa" style="margin:10px 0"></div><button class="btn ghost" id="bvC" style="width:100%">Copiar mensagem</button>`,()=>{
     const att=()=>{const m=msgBoas(s,id,$('#bvS').value.trim());$('#bvM').value=m;const t=telDe(s);
@@ -293,6 +293,7 @@ function desenha(){
       <div class="t">${s.foto?`<img class="logo" src="${esc(s.foto)}" alt="">`:`<span class="logo">${esc((s.nome||'?')[0])}</span>`}<b>${esc(s.nome)}</b><span class="pill">${!s.ativo?'Suspenso':vencido?'Vencido':s.plano==='teste'?'Em teste':'Ativo'}</span></div>
       <div class="small muted">Entra com o código <b>${esc(s.id)}</b></div>
       <div class="small">${telDe(s)?`📱 <a href="https://wa.me/${telDe(s)}" target="_blank" rel="noopener" style="color:var(--rose);font-weight:700">${esc(maskTel(s.contato)||s.contato)}</a>`:s.contato?'📱 '+esc(s.contato):'<i>sem WhatsApp</i>'}${s.emailDona?' · ✉️ '+esc(s.emailDona):''} <button class="lk" data-ct="${esc(s.id)}">editar contato</button></div>
+      <div class="small">Senha do salão: ${s.senha?`<b>${verSenha[s.id]?esc(s.senha):'••••••'}</b> <button class="lk" data-vs="${esc(s.id)}">${verSenha[s.id]?'esconder':'mostrar'}</button>`:'<i>não guardada (de antes): use "Nova senha" para criar uma e ela fica salva aqui</i>'}</div>
       <div class="small">PIN da gerência: ${pins[s.id]===undefined?'…':pins[s.id]?`<b>${verPin[s.id]?esc(pins[s.id]):'••••'}</b> <button class="lk" data-vp="${esc(s.id)}">${verPin[s.id]?'esconder':'mostrar'}</button> · <button class="lk" data-zp="${esc(s.id)}">zerar</button>`:'<i>ainda não criado — a dona cria no primeiro acesso</i>'}</div>
       <div class="small">Plano: ${planoDe(s)?`<b>${esc(planoDe(s).nome)}</b> ${esc(CICLOS[s.ciclo||'mes'])} · ${brl(s.valor||preco(s.pacote,s.ciclo||'mes'))}`:'<i>não escolhido</i>'}${(s.pagamentos||[]).length?` · último pagamento ${br(s.pagamentos[s.pagamentos.length-1].data)} <button class="lk" data-hist="${esc(s.id)}">ver todos</button>`:''}</div>
       ${quer[s.id]&&PLANOS.some(p=>p.id===quer[s.id].pacote)?`<div class="small" style="background:var(--blush);border-radius:10px;padding:6px 10px">👑 A dona escolheu: <b>${esc(PLANOS.find(p=>p.id===quer[s.id].pacote).nome)} ${esc(CICLOS[quer[s.id].ciclo]||'')}</b> · ${brl(quer[s.id].valor)} em ${br(new Date(quer[s.id].ts||0).toISOString().slice(0,10))}</div>`:''}
@@ -329,7 +330,7 @@ $('#fN').addEventListener('submit',async e=>{e.preventDefault();
     const cred=await sec.auth().createUserWithEmailAndPassword(email,senha);
     const uid=cred.user.uid;await sec.auth().signOut();
     await db.collection('membros').doc(uid).set({salaoId:cod,email,criado:Date.now()});
-    await db.collection('saloes').doc(cod).set({nome,email,contato,emailDona,uid,versao:1,ativo:true,vence,plano,pacote,ciclo:'mes',valor:preco(pacote,'mes'),criado:Date.now()});
+    await db.collection('saloes').doc(cod).set({nome,email,contato,emailDona,senha,uid,versao:1,ativo:true,vence,plano,pacote,ciclo:'mes',valor:preco(pacote,'mes'),criado:Date.now()});
     await db.collection('saloes').doc(cod).collection('publico').doc('login').set({email});
     await db.collection('saloes').doc(cod).collection('publico').doc('info').set({nome,abre:8,fecha:20,dias:[1,2,3,4,5,6],whats:'',aceitaPedidos:true,servicos:[],profs:[]});
     e.target.reset();delete $('#nC').dataset.mexeu;toast('Salão criado!');
@@ -348,8 +349,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
       b.disabled=false;b.textContent='Baixar backup';toast('Backup baixado');return}
     if(d.cobrar){cobrar(d.cobrar);return}
     if(d.ct){editaContato(d.ct);return}
-    if(d.boas){boasVindas(d.boas,'');return}
+    if(d.boas){boasVindas(d.boas,(lista.find(x=>x.id===d.boas)||{}).senha||'');return}
     if(d.hist){historico(d.hist);return}
+    if(d.vs){verSenha[d.vs]=!verSenha[d.vs];desenha();return}
     if(d.vp){verPin[d.vp]=!verPin[d.vp];desenha();return}
     if(d.zp){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='toque de novo para zerar';return}
       await db.collection('saloes').doc(d.zp).collection('meta').doc('config').set({pinGerente:''},{merge:true});toast('PIN zerado. A dona cria um novo no próximo acesso.');return}
@@ -373,7 +375,7 @@ document.addEventListener('submit',async e=>{const id=e.target.dataset&&e.target
     const cred=await sec.auth().createUserWithEmailAndPassword(email,senha);const uid=cred.user.uid;await sec.auth().signOut();
     await db.collection('membros').doc(uid).set({salaoId:id,email,criado:Date.now()});
     await db.collection('saloes').doc(id).collection('publico').doc('login').set({email});
-    await db.collection('saloes').doc(id).update({uid,email,versao:v});
+    await db.collection('saloes').doc(id).update({uid,email,versao:v,senha});
     if(s.uid&&s.uid!==uid)await db.collection('membros').doc(s.uid).delete().catch(()=>{});
     toast('Senha trocada. Os aparelhos do salão vão pedir a senha nova.');
   }catch(err){toast(err.code==='auth/weak-password'?'Senha fraca: use 6 ou mais caracteres':'Não foi possível trocar: '+(err.code||'erro'))}
