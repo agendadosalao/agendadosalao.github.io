@@ -1,0 +1,15 @@
+{
+  "name": "Agenda do Salão",
+  "short_name": "Agenda",
+  "description": "Agenda, mural e pedidos das clientes do salão.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf0f3",
+  "theme_color": "#7a1f4a",
+  "lang": "pt-BR",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
