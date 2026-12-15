@@ -226,6 +226,37 @@ function cobrar(id){const s=lista.find(x=>x.id===id);if(!s)return;
       try{await db.collection('saloes').doc(id).update({vence:nv,ativo:true,plano:'pago',pacote:pk,ciclo:ci,valor:val,pagamentos:[...(s.pagamentos||[]),pg].slice(-60)});fechaM();toast('Pagamento registrado. Pago até '+br(nv))}
       catch(err){b.disabled=false;toast('Não foi possível salvar: '+(err.code||'erro'))}};
   })}
+const APP_EQUIPE='https://agendadosalao.github.io';
+function msgBoas(s,id,senha){const teste=s.plano==='teste';
+  return`Oi! Seja bem-vinda ao app de agenda do ${s.nome||'seu salão'} 💖${teste?`\n\nSeu teste grátis de 14 dias está liberado${s.vence?' (até '+br(s.vence)+')':''}, sem compromisso.`:''}
+
+📲 *App do salão (você e a sua equipe):*
+${APP_EQUIPE}
+Código do salão: *${id}*
+Senha: *${senha||'(a senha que eu te passei)'}*
+
+*Como começar:*
+1. Abra o link e entre com o código e a senha (só na primeira vez em cada celular).
+2. Toque em *Gerência* e crie o seu PIN de 4 números. Depois disso, entra só com o PIN.
+3. No *Painel*, cadastre a sua equipe (cada uma com o seu PIN) e os seus serviços com preço e duração.
+4. Em *Painel › Dados da Empresa*, coloque a logo, o endereço e o WhatsApp do salão.
+
+💡 Dica: no navegador, toque nos 3 pontinhos e em "Adicionar à tela inicial". Aí ele fica como um app no celular.
+
+💇‍♀️ *Link para as suas clientes marcarem horário:*
+${linkCli(id)}
+Pode mandar para as clientes e colocar na bio do Instagram. Elas escolhem o serviço, a profissional e um horário livre, e o pedido aparece na hora no seu app para você aceitar.
+
+Qualquer dúvida, é só me chamar aqui! 😊`}
+function boasVindas(id,senha,extra){const s=Object.assign({},lista.find(x=>x.id===id)||{},extra||{});
+  modal('Boas-vindas · '+(s.nome||id),`<label class="small">Senha do salão <span class="muted">(${senha?'a que você acabou de criar':'digite para ir junto na mensagem'})</span><input id="bvS" value="${esc(senha)}" autocomplete="off" placeholder="senha do salão"></label>
+    <label class="small" style="margin-top:10px">Mensagem<textarea id="bvM" rows="12" style="font-size:14px"></textarea></label>
+    <div id="bvWa" style="margin:10px 0"></div><button class="btn ghost" id="bvC" style="width:100%">Copiar mensagem</button>`,()=>{
+    const att=()=>{const m=msgBoas(s,id,$('#bvS').value.trim());$('#bvM').value=m;const t=telDe(s);
+      $('#bvWa').innerHTML=`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${t}?text=${encodeURIComponent(m)}">${t?'Enviar no WhatsApp dela':'Abrir no WhatsApp'}</a>`};
+    att();$('#bvS').oninput=att;
+    $('#bvM').oninput=()=>{const t=telDe(s);$('#bvWa').querySelector('a').href=`https://wa.me/${t}?text=${encodeURIComponent($('#bvM').value)}`};
+    $('#bvC').onclick=()=>navigator.clipboard.writeText($('#bvM').value).then(()=>toast('Mensagem copiada'),()=>{$('#bvM').select();toast('Segure no texto e toque em Copiar')})})}
 function editaContato(id){const s=lista.find(x=>x.id===id);if(!s)return;
   modal('Contato · '+(s.nome||id),`<form id="fCt" style="display:grid;gap:12px">
     <label>WhatsApp da dona<input id="cW" type="tel" inputmode="numeric" maxlength="15" required placeholder="(51) 99999-9999" value="${esc(maskTel(s.contato))}"></label>
@@ -267,6 +298,7 @@ function desenha(){
       ${quer[s.id]&&PLANOS.some(p=>p.id===quer[s.id].pacote)?`<div class="small" style="background:var(--blush);border-radius:10px;padding:6px 10px">👑 A dona escolheu: <b>${esc(PLANOS.find(p=>p.id===quer[s.id].pacote).nome)} ${esc(CICLOS[quer[s.id].ciclo]||'')}</b> · ${brl(quer[s.id].valor)} em ${br(new Date(quer[s.id].ts||0).toISOString().slice(0,10))}</div>`:''}
       <label class="small">Pago até<input type="date" value="${esc(s.vence||'')}" data-vence="${esc(s.id)}"></label>
       <div class="row">
+        <button class="btn green" data-boas="${esc(s.id)}">📲 Mensagem de boas-vindas</button>
         <button class="btn" data-cobrar="${esc(s.id)}">💰 Cobrar no Pix</button>
         ${s.ativo?`<button class="btn red" data-sus="${esc(s.id)}">Suspender</button>`:`<button class="btn green" data-at="${esc(s.id)}">Reativar</button>`}
         <button class="btn ghost" data-mes="${esc(s.id)}">+1 mês pago</button>
@@ -300,7 +332,8 @@ $('#fN').addEventListener('submit',async e=>{e.preventDefault();
     await db.collection('saloes').doc(cod).set({nome,email,contato,emailDona,uid,versao:1,ativo:true,vence,plano,pacote,ciclo:'mes',valor:preco(pacote,'mes'),criado:Date.now()});
     await db.collection('saloes').doc(cod).collection('publico').doc('login').set({email});
     await db.collection('saloes').doc(cod).collection('publico').doc('info').set({nome,abre:8,fecha:20,dias:[1,2,3,4,5,6],whats:'',aceitaPedidos:true,servicos:[],profs:[]});
-    e.target.reset();delete $('#nC').dataset.mexeu;toast('Salão criado! Passe o código "'+cod+'" e a senha para a dona.');
+    e.target.reset();delete $('#nC').dataset.mexeu;toast('Salão criado!');
+    setTimeout(()=>boasVindas(cod,senha,{nome,contato,plano,vence}),400);
   }catch(err){toast(err.code==='codigo'?'Esse código já existe':err.code==='auth/email-already-in-use'?'Esse código já tem conta':err.code==='auth/weak-password'?'Senha fraca: use 6 ou mais caracteres':'Não foi possível criar: '+(err.code||'erro'))}
   bt.disabled=false;bt.textContent='Criar salão';
 });
@@ -315,6 +348,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
       b.disabled=false;b.textContent='Baixar backup';toast('Backup baixado');return}
     if(d.cobrar){cobrar(d.cobrar);return}
     if(d.ct){editaContato(d.ct);return}
+    if(d.boas){boasVindas(d.boas,'');return}
     if(d.hist){historico(d.hist);return}
     if(d.vp){verPin[d.vp]=!verPin[d.vp];desenha();return}
     if(d.zp){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='toque de novo para zerar';return}
