@@ -67,7 +67,7 @@ header.top .in:has(#hLogo:not(.hide)) h1{font-size:21px;line-height:1.05}
     <h1>Entrar no salão</h1>
     <p>Digite o código do salão e a senha. É só uma vez em cada aparelho; depois a equipe entra só com o PIN.</p>
     <input id="nvE" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Código do salão (ex.: studio-bella)" required>
-    <input id="nvS" type="password" autocomplete="current-password" placeholder="Senha" required minlength="6">
+    <input id="nvS" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Senha (6 números)" required minlength="6">
     <button class="btn" style="width:100%;background:#fff;color:#7a1f4a">Entrar</button>
     <button type="button" id="nvEsq" class="lnk">Esqueci a senha</button>
     <div id="nvMsg"></div>

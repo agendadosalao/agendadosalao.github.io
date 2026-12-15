@@ -96,13 +96,13 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:17px;list-style:no
       <h3 style="grid-column:1/-1">Novo salão</h3>
       <label>Nome do salão<input id="nN" required placeholder="Studio Bella"></label>
       <label>Código (vai no link da cliente)<input id="nC" required pattern="[a-z0-9-]{3,40}" placeholder="studio-bella"></label>
-      <label>Senha do salão (mín. 6)<input id="nS" required minlength="6" autocomplete="new-password"></label>
+      <label>Senha do salão (6 números)<span class="row" style="flex-wrap:nowrap"><input id="nS" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" title="6 números" autocomplete="off" style="flex:1;letter-spacing:3px;font-weight:700"><button type="button" class="btn ghost" data-gera="nS" style="flex:none">Gerar outra</button></span></label>
       <label>WhatsApp da dona<input id="nW" type="tel" inputmode="numeric" maxlength="15" required placeholder="(51) 99999-9999" autocomplete="off"></label>
       <label>E-mail da dona <span class="small muted">(opcional)</span><input id="nE" type="email" inputmode="email" autocapitalize="off" placeholder="nome@gmail.com" autocomplete="off"></label>
       <label>Plano inicial<select id="nP" style="font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)"><option value="teste">Teste grátis de 14 dias</option><option value="pago">Já pago</option></select></label>
       <label>Plano escolhido<select id="nPk"></select></label>
       <label>Pago / teste até <span class="small muted">(vazio = 14 dias)</span><input id="nV" type="date"></label>
-      <button class="btn">Criar salão</button>
+      <button class="btn" id="nBt">Criar salão</button>
     </form>
     <input id="busca" placeholder="Buscar por nome, código, WhatsApp ou e-mail" style="margin-bottom:12px">
     <div class="lista" id="lista"></div>
@@ -230,6 +230,10 @@ function cobrar(id){const s=lista.find(x=>x.id===id);if(!s)return;
       try{await db.collection('saloes').doc(id).update({vence:nv,ativo:true,plano:'pago',pacote:pk,ciclo:ci,valor:val,pagamentos:[...(s.pagamentos||[]),pg].slice(-60)});fechaM();toast('Pagamento registrado. Pago até '+br(nv))}
       catch(err){b.disabled=false;toast('Não foi possível salvar: '+(err.code||'erro'))}};
   })}
+/* senha do salão: 6 números sorteados, sem sequências fáceis (123456, 111111...) */
+function senha6(){const fraca=v=>/^(\d)\1+$/.test(v)||'01234567890'.includes(v)||'09876543210'.includes(v);let v;
+  do{const a=new Uint32Array(6);crypto.getRandomValues(a);v=[...a].map(x=>x%10).join('')}while(fraca(v));return v}
+document.addEventListener('input',e=>{if(e.target.matches('#nS,[data-nsf] input'))e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 const APP_EQUIPE='https://agendadosalao.github.io';
 function msgBoas(s,id,senha){const teste=s.plano==='teste';
   return`Oi! Seja bem-vinda ao app de agenda do ${s.nome||'seu salão'} 💖${teste?`\n\nSeu teste grátis de 14 dias está liberado${s.vence?' (até '+br(s.vence)+')':''}, sem compromisso.`:''}
@@ -334,7 +338,7 @@ function desenha(){
         <button class="btn ghost" data-foto="${esc(s.id)}">${s.foto?'Trocar foto':'Colocar foto'}</button>
         ${s.foto?`<button class="btn ghost" data-semfoto="${esc(s.id)}">Tirar foto</button>`:''}
       </div>
-      <form class="row hide" data-nsf="${esc(s.id)}"><input type="text" minlength="6" required placeholder="Senha nova (mín. 6)" autocomplete="new-password" style="flex:1"><button class="btn">Salvar senha</button></form>
+      <form class="row hide" data-nsf="${esc(s.id)}"><input type="text" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" title="6 números" autocomplete="off" placeholder="6 números" style="flex:1;letter-spacing:3px;font-weight:700"><button type="button" class="btn ghost" data-gerans="1">Gerar</button><button class="btn">Salvar senha</button></form>
     </div>`}).join('')||'<p class="muted">Nenhum salão ainda. Crie o primeiro acima.</p>';
 }
 $('#fL').addEventListener('submit',async e=>{e.preventDefault();$('#msg').textContent='Entrando…';
@@ -347,7 +351,7 @@ $('#fN').addEventListener('submit',async e=>{e.preventDefault();
   const nome=$('#nN').value.trim(),cod=slug($('#nC').value),contato=maskTel($('#nW').value),emailDona=$('#nE').value.trim().toLowerCase(),senha=$('#nS').value,plano=$('#nP').value,pacote=$('#nPk').value;let vence=$('#nV').value||'';
   if(!vence){const t=new Date();t.setDate(t.getDate()+(plano==='teste'?14:30));vence=t.getFullYear()+'-'+pad2(t.getMonth()+1)+'-'+pad2(t.getDate())}
   const email=cod+'@mural-salao.app';
-  const bt=$('#fN .btn');bt.disabled=true;bt.textContent='Criando…';
+  const bt=$('#nBt');bt.disabled=true;bt.textContent='Criando…';
   try{
     if((await db.collection('saloes').doc(cod).get()).exists)throw{code:'codigo'};
     // cria a conta do salão numa segunda conexão, para você continuar logado
@@ -358,7 +362,7 @@ $('#fN').addEventListener('submit',async e=>{e.preventDefault();
     await db.collection('saloes').doc(cod).set({nome,email,contato,emailDona,senha,uid,versao:1,ativo:true,vence,plano,pacote,ciclo:'mes',valor:preco(pacote,'mes'),criado:Date.now()});
     await db.collection('saloes').doc(cod).collection('publico').doc('login').set({email});
     await db.collection('saloes').doc(cod).collection('publico').doc('info').set({nome,abre:8,fecha:20,dias:[1,2,3,4,5,6],whats:'',aceitaPedidos:true,servicos:[],profs:[]});
-    e.target.reset();delete $('#nC').dataset.mexeu;toast('Salão criado!');
+    e.target.reset();$('#nS').value=senha6();delete $('#nC').dataset.mexeu;toast('Salão criado!');
     setTimeout(()=>boasVindas(cod,senha,{nome,contato,plano,vence}),400);
   }catch(err){toast(err.code==='codigo'?'Esse código já existe':err.code==='auth/email-already-in-use'?'Esse código já tem conta':err.code==='auth/weak-password'?'Senha fraca: use 6 ou mais caracteres':'Não foi possível criar: '+(err.code||'erro'))}
   bt.disabled=false;bt.textContent='Criar salão';
@@ -388,12 +392,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     if(d.lk!==undefined&&d.lk){await navigator.clipboard.writeText(linkCli(d.lk)).then(()=>toast('Link copiado'),()=>toast(linkCli(d.lk)))}
     if(d.foto){fotoPara=d.foto;$('#fotoIn').value='';$('#fotoIn').click()}
     if(d.semfoto){await gravaFoto(d.semfoto,'');toast('Foto removida')}
-    if(d.ns){const f=document.querySelector(`[data-nsf="${CSS.escape(d.ns)}"]`);f.classList.toggle('hide');if(!f.classList.contains('hide'))f.querySelector('input').focus()}
+    if(d.ns){const f=document.querySelector(`[data-nsf="${CSS.escape(d.ns)}"]`);f.classList.toggle('hide');if(!f.classList.contains('hide')){const i=f.querySelector('input');if(!i.value)i.value=senha6();i.focus()}}
+    if(d.gera){$('#'+d.gera).value=senha6();return}
+    if(d.gerans){b.closest('form').querySelector('input').value=senha6();return}
   }catch(err){toast('Não foi possível: '+(err.code||'erro'))}
 });
 // Nova senha: cria uma conta nova para o salão e desliga a antiga (os aparelhos pedem login de novo)
 document.addEventListener('submit',async e=>{const id=e.target.dataset&&e.target.dataset.nsf;if(!id)return;e.preventDefault();
-  const s=lista.find(x=>x.id===id),senha=e.target.querySelector('input').value,bt=e.target.querySelector('.btn');
+  const s=lista.find(x=>x.id===id),senha=e.target.querySelector('input').value,bt=e.target.querySelector('.btn:not(.ghost)');
   bt.disabled=true;bt.textContent='Salvando…';
   try{
     const v=(s.versao||1)+1,email=id+'.'+v+'@mural-salao.app';
@@ -422,7 +428,7 @@ $('#fotoIn').addEventListener('change',async e=>{const f=e.target.files[0],id=fo
   try{toast('Enviando foto…');const foto=await reduzFoto(f);await gravaFoto(id,foto);toast('Foto do salão salva')}
   catch(err){toast('Não foi possível usar essa foto: '+(err&&err.code||'tente outra imagem'))}});
 document.addEventListener('change',async e=>{const id=e.target.dataset.vence;if(!id)return;try{await db.collection('saloes').doc(id).update({vence:e.target.value});toast('Vencimento salvo')}catch(err){toast('Não foi possível salvar')}});
-desenhaPix();ligaTel($('#nW'));ligaEmail($('#nE'));
+desenhaPix();$('#nS').value=senha6();ligaTel($('#nW'));ligaEmail($('#nE'));
 iniciar().catch(()=>toast('Não foi possível carregar o Firebase'));
 }
 </script>

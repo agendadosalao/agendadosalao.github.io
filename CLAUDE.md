@@ -21,7 +21,7 @@ O repositório antigo `Brunolemosxd/mural-salao` tem uma cópia dos mesmos arqui
 
 ### Dados
 - `membros/{uid}` → `{salaoId}` (liga a conta ao salão)
-- `saloes/{sid}` → ficha: `nome, ativo, vence, plano ('teste'|'pago'), foto, uid, email (login interno), versao, contato (WhatsApp da dona, com máscara), emailDona, senha (do salão, para o dono consultar; gravada ao criar e no "Nova senha")` — só o admin escreve
+- `saloes/{sid}` → ficha: `nome, ativo, vence, plano ('teste'|'pago'), foto, uid, email (login interno), versao, contato (WhatsApp da dona, com máscara), emailDona, senha (do salão: 6 números sorteados pelo painel, para o dono consultar; gravada ao criar e no "Nova senha")` — só o admin escreve
 - `saloes/{sid}/meta/config` → configuração do salão (nome, pinGerente, abre, fecha, dias, endereco, whats, instagram, tipo, logo, diasEsp, aceitaPedidos, ultimoBackup)
 - `saloes/{sid}/{profs,servicos,ags,avisos,clientes,caixa,pedidos}` → dados da equipe
 - `saloes/{sid}/publico/info` e `publico/marca` → o que a cliente vê (serviços, profissionais, horários, foto)
