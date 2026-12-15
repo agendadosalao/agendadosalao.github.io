@@ -38,6 +38,11 @@ Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = conclu
 - Botão "Passo a passo da tela inicial" no cartão do salão: envia `ajuda/tela-inicial-{android,iphone}.jpg` pelo compartilhar do aparelho (navigator.share com arquivos); sem suporte, abre o WhatsApp com o link das imagens.
 - O painel copia o Pix e os preços para `saloes/{sid}.cobr` de cada salão (ao abrir e ao salvar); o app da equipe lê dali (e tenta `cobranca/publico` como reserva). No app da equipe, a gerência vê o card VIP no Mural (dias restantes do teste, ou do plano quando faltam ≤7 dias) e escolhe o plano; a escolha vai para `meta/config.planoEscolhido` e aparece no painel do dono (já selecionada no "Cobrar").
 
+## Limites do plano (só quando `plano==='pago'`; em teste não tem limite)
+- Individual: 1 profissional e 2 aparelhos · Salão: 3 e 5 · Salão maior: sem limite. `saloes/{sid}.limAp` (painel do dono) libera mais aparelhos para um salão.
+- Profissionais além do limite (pela ordem em `S.profs`) não entram; "+ Profissional" mostra o limite com botão de mudar de plano.
+- Aparelhos: cada navegador tem um id (`localStorage salaoMural_dev`) e se registra em `saloes/{sid}/aparelhos/{id}` (`nome, primeiro, ultimo, quem`). Passou do limite: tela `#bloqAp` para desconectar outro com o PIN da gerência. Aparelho apagado da lista sai da conta. O dono vê e desconecta no painel ("Aparelhos: x de y › ver").
+
 ## Como trabalhar
 - Antes de publicar: extrair os `<script>` e rodar `node --check`; testar com Playwright numa cópia com `FIREBASE_CONFIG = null` (viewport 390x844). Para o modo nuvem, dá para simular o Firebase com um `window.firebase` falso via `add_init_script`.
 - Cuidado com comentário `//` no meio de linha que tenha mais código depois (já quebrou o painel uma vez).

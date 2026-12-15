@@ -280,6 +280,10 @@ body.natal #pill::before{content:'';position:absolute;top:-7px;left:50%;width:12
 @keyframes balanca{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 @keyframes pula{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-6px) rotate(-6deg)}90%{transform:translateY(0) rotate(4deg)}}
 @keyframes cintila{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
+#bloqAp{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;padding:24px 18px}
+#bloqAp .in{max-width:520px;margin:auto;display:grid;gap:12px}
+#bloqAp h2{font-size:28px}.apIt{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.apIt .g{flex:1}
 .planoBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:var(--gold);color:#fff;padding:12px 16px;font-weight:700;text-align:center}.planoBar.fim{background:var(--bad)}.planoBar a{color:#fff;background:#ffffff2e;border-radius:999px;padding:6px 14px;text-decoration:none;white-space:nowrap}
 .cb{position:relative}.cbl{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;max-height:280px;overflow:auto;box-shadow:0 10px 30px #2b152133}
 .cbl button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:16px}.cbl button:hover{background:var(--blush)}.cbl [data-novo]{color:var(--rose);font-weight:700}
@@ -298,6 +302,7 @@ body.natal #pill::before{content:'';position:absolute;top:-7px;left:50%;width:12
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:60;font-weight:700}
 </style>
 <div id="modal" class="hide"><div class="m" id="mBody"></div></div>
+<div id="bloqAp" class="hide"></div>
 <div id="toast" class="hide"></div>
 
 <script>
@@ -413,11 +418,12 @@ async function conectar(){
     if(!m.exists||!m.data().salaoId){nuvem(true,'A senha do salão foi trocada ou o acesso foi removido. Entre com a senha nova.');await auth.signOut();return}
     SID=m.data().salaoId;
     fb=db.collection('saloes').doc(SID);
+    if(apSub){apSub();apSub=null}apReg=false;aps=[];vigiaAparelhos();
     // começa do zero: nada do aparelho mistura com a nuvem
     COLS.forEach(c=>S[c]=[]);
     metaPronto=false;S.config={nome:'Salão',pinGerente:'',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
     let temMeta=false;const pronto=new Set();
-    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||'',pacote:x.pacote||'',ciclo:x.ciclo||''};if(x.cobr&&x.cobr.chave)COBR=x.cobr;setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
+    fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||'',pacote:x.pacote||'',ciclo:x.ciclo||''};limApExtra=+x.limAp||0;setTimeout(checaAparelho);if(x.cobr&&x.cobr.chave)COBR=x.cobr;setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
     carregaCobr();
     fb.collection('meta').doc('config').onSnapshot(d=>{if(d.exists){temMeta=true;S.config=Object.assign(S.config,d.data(),{exemplo:false})}metaPronto=true;pronto.add('meta');render()});
     COLS.forEach(c=>fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());
@@ -471,6 +477,7 @@ $('#pad').addEventListener('click',e=>{
     S.config.pinGerente=pinBuf;saveConfig();pinNovo='';
   }
   if(pinBuf.length===4){
+    if(pickWho!=='g'&&profBloq(pickWho)){$('#loginMsg').textContent=`O plano ${nomePacote()} permite ${limPlano().profs} profissional${limPlano().profs>1?'is':''}. Fale com a gerência.`;pinBuf='';setTimeout(renderLogin,350);return}
     const okPin=pickWho==='g'?S.config.pinGerente:(prof(pickWho)||{}).pin;
     if(pinBuf===String(okPin)){ME=pickWho==='g'?{tipo:'g'}:{tipo:'p',id:pickWho};try{localStorage.setItem(SKEY,JSON.stringify(ME))}catch(e){};pinBuf='';pickWho=null;tab='mural';render()}
     else{$('#loginMsg').textContent='PIN errado, tente de novo';pinBuf='';setTimeout(renderLogin,350)}
@@ -484,6 +491,8 @@ let dia=hoje(),fProf='todas',sub='resumo',per='mes',busca='',corSel=0,tipoSel='R
 function render(){
   aplicaLogo();
   if(!ME){$('#login').classList.remove('hide');$('#app').classList.add('hide');renderLogin();return}
+  if(ME&&ME.tipo==='p'&&profBloq(ME.id)){ME=null;try{localStorage.removeItem(SKEY)}catch(e){}$('#loginMsg').textContent='Seu plano não permite mais profissionais. Fale com a gerência.';render();return}
+  batida();
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
   setLogo(S.config.logo||rootFoto);$('#hNome').textContent=S.config.nome;$('#susp').classList.toggle('hide',!fb||salaoAtivo);
   $('#meNome').textContent=meNome();$('#meAv').textContent=meNome()[0];$('#meAv').style.background=meCor();
@@ -963,6 +972,41 @@ function montaNatal(){const on=natalLigado();document.body.classList.toggle('nat
 function setNatal(on){try{localStorage.setItem('salaoMural_natal',on?'on':'off')}catch(e){}montaNatal();render()}
 addEventListener('resize',()=>{if(natalLigado())montaNatal()});
 const natalCard=()=>natalLigado()?`<div class="natalCard"><span class="ar">🎄</span><div style="flex:1;position:relative;z-index:1"><b class="ttl">Boas festas, ${esc(S.config.nome)}!</b><div class="small">Que ${new Date().getMonth()===0?new Date().getFullYear():new Date().getFullYear()+1} venha com a agenda cheia ✨</div></div><span class="pres">🎁</span><i class="bri" style="--l:62%;--t:14%;--d:0s">✦</i><i class="bri" style="--l:88%;--t:70%;--d:.8s">✦</i><i class="bri" style="--l:40%;--t:78%;--d:1.6s">✧</i></div>`:'';
+/* ---------- limite do plano: profissionais e aparelhos ---------- */
+const LIMITES={individual:{profs:1,ap:2},salao:{profs:3,ap:5},maior:{profs:0,ap:0}};
+let limApExtra=0,aps=[],apReg=false,apSub=null,apBat=0;
+const limPlano=()=>plano.tipo==='pago'?LIMITES[plano.pacote]||null:null;
+const nomePacote=()=>(PLANOS.find(x=>x.id===plano.pacote)||{}).nome||'';
+const profBloq=id=>{const l=limPlano();if(!l||!l.profs)return false;const i=S.profs.findIndex(p=>p.id===id);return i>=l.profs};
+const limiteAp=()=>limApExtra||((limPlano()||{}).ap)||0;
+const DEV=(()=>{try{let d=localStorage.getItem('salaoMural_dev');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('salaoMural_dev',d)}return d}catch(e){return'd'+Math.random().toString(36).slice(2)}})();
+function nomeAparelho(){const u=navigator.userAgent,so=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'Aparelho',nv=/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':/Firefox/.test(u)?'Firefox':'';return so+(nv?' · '+nv:'')}
+function estadoAp(){const L=limiteAp(),ord=[...aps].sort((a,b)=>(a.primeiro||0)-(b.primeiro||0)),i=ord.findIndex(a=>a.id===DEV);
+  if(i<0)return!L||ord.length<L?'livre':'cheio';return!L||i<L?'ok':'cheio'}
+function vigiaAparelhos(){if(!fb)return;apSub=fb.collection('aparelhos').onSnapshot(q=>{aps=q.docs.map(d=>d.data());
+  if(apReg&&!aps.some(a=>a.id===DEV)){desconectado();return}checaAparelho()},()=>{})}
+function checaAparelho(){if(!fb||!apSub)return;const st=estadoAp();
+  if(st==='livre'){apReg=true;fb.collection('aparelhos').doc(DEV).set({id:DEV,nome:nomeAparelho(),primeiro:Date.now(),ultimo:Date.now(),quem:ME?meNome():''}).catch(()=>{apReg=false})}
+  else if(st==='ok')apReg=true;
+  telaBloqAp(st==='cheio')}
+function batida(){if(!fb||!apReg||Date.now()-apBat<6e5)return;apBat=Date.now();fb.collection('aparelhos').doc(DEV).set({ultimo:Date.now(),quem:ME?meNome():''},{merge:true}).catch(()=>{})}
+async function desconectado(){apReg=false;if(apSub){apSub();apSub=null}telaBloqAp(false);ME=null;try{localStorage.removeItem(SKEY)}catch(e){}
+  try{await auth.signOut()}catch(e){}nuvem(true,'Este aparelho foi desconectado do salão. Para usar aqui, entre de novo com o código e a senha.');render()}
+const quandoAp=t=>{if(!t)return'';const d=new Date(t),h=pad2(d.getHours())+':'+pad2(d.getMinutes());return dstr(d)===hoje()?'hoje '+h:dstr(d)===addDays(hoje(),-1)?'ontem '+h:d.getDate()+' '+MESES[d.getMonth()]+' '+h};
+function telaBloqAp(on){const el=$('#bloqAp');el.classList.toggle('hide',!on);if(!on)return;
+  const L=limiteAp(),l=suporteLink();
+  el.innerHTML=`<div class="in"><h2>Limite de aparelhos</h2>
+  <p>O plano <b>${esc(nomePacote()||'atual')}</b> do ${esc(S.config.nome)} pode ser usado em até <b>${L} aparelho${L>1?'s':''}</b>, e eles já estão em uso:</p>
+  ${[...aps].sort((a,b)=>(b.ultimo||0)-(a.ultimo||0)).filter(a=>a.id!==DEV).map(a=>`<div class="apIt"><div class="g"><b>${esc(a.nome||'Aparelho')}</b><div class="small muted">${a.quem?esc(a.quem)+' · ':''}último uso ${esc(quandoAp(a.ultimo))}</div></div><button class="btn ghost" data-apdel="${esc(a.id)}">Desconectar</button></div>`).join('')}
+  <p class="small muted">Para usar neste aparelho, desconecte um dos outros. Precisa do PIN da gerência.</p>
+  <label class="l">PIN da gerência<input id="apPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label>
+  <button class="vipBtn" data-vip style="width:100%">👑 Quero usar em mais aparelhos</button>
+  ${l?`<a class="btn wabtn" href="${l}" target="_blank" rel="noopener">Falar com o suporte</a>`:''}</div>`;
+  el.onclick=e=>{const b=e.target.closest('[data-apdel]');if(!b)return;
+    if(!S.config.pinGerente||$('#apPin').value!==String(S.config.pinGerente)){toast('Digite o PIN da gerência acima');$('#apPin').focus();return}
+    fb.collection('aparelhos').doc(b.dataset.apdel).delete().then(()=>toast('Aparelho desconectado'),()=>toast('Não foi possível desconectar'))}}
+function limiteProfs(){const l=limPlano();modal('Limite de profissionais',`<p style="font-size:17px">O plano <b>${esc(nomePacote())}</b> permite <b>${l.profs} profissional${l.profs>1?'is':''}</b>. Para cadastrar mais, mude de plano.</p>
+  <button class="vipBtn" data-vip style="width:100%;margin:8px 0 10px">👑 Mudar de plano</button><button class="btn ghost" data-close style="width:100%">Agora não</button>`,()=>{$('#mBody [data-vip]').onclick=escolherPlano})}
 /* ---------- planos VIP: a dona escolhe o plano e paga no Pix ---------- */
 const PLANOS=[{id:'individual',nome:'Individual',desc:'1 profissional',mes:24.9,ano:249},{id:'salao',nome:'Salão',desc:'até 3 profissionais',mes:39.9,ano:399},{id:'maior',nome:'Salão maior',desc:'4 ou mais profissionais',mes:59.9,ano:599}];
 let COBR=null,dbG=null;
@@ -1173,7 +1217,7 @@ $('#view').addEventListener('click',e=>{
   else if(c('#novoCli'))cliForm();else if(b=c('[data-cli]'))cliForm(S.clientes.find(x=>x.id===b.dataset.cli));
   else if(b=c('[data-sub]')){sub=b.dataset.sub;vPainel()}else if(b=c('[data-per]')){per=b.dataset.per;vPainel()}
   else if(b=c('[data-delcx]')){const id=b.dataset.delcx;confirma('Apagar este lançamento?',()=>del('caixa',id))}
-  else if(c('#novoPr'))prForm();else if(b=c('[data-pr]'))prForm(prof(b.dataset.pr));
+  else if(c('#novoPr')){const l=limPlano();if(l&&l.profs&&S.profs.length>=l.profs)limiteProfs();else prForm()}else if(b=c('[data-pr]'))prForm(prof(b.dataset.pr));
   else if(c('#novoSv'))svForm();else if(b=c('[data-sv]'))svForm(S.servicos.find(x=>x.id===b.dataset.sv));
   else if(b=c('[data-pok]')){const p=S.pedidos.find(x=>x.id===b.dataset.pok);if(p)aceitarPed(p)}
   else if(b=c('[data-psug]')){const p=S.pedidos.find(x=>x.id===b.dataset.psug);if(p)sugerirPed(p)}

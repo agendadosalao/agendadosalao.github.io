@@ -138,7 +138,10 @@ let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('h
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 const slug=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
 const linkCli=c=>(location.hostname==='agendadosalao.github.io'||location.hostname.endsWith('.web.app')?location.origin+'/'+encodeURIComponent(c):new URL('cliente.html?s='+encodeURIComponent(c),location.href).href);
-let auth,db,lista=[],busca='',pins={},pinSub={},verPin={},quer={},verSenha={};
+let auth,db,lista=[],busca='',pins={},pinSub={},verPin={},quer={},verSenha={},apars={},nProfs={};
+const LIMITES={individual:{profs:1,ap:2},salao:{profs:3,ap:5},maior:{profs:0,ap:0}};
+const limDe=s=>s.plano==='pago'?LIMITES[s.pacote]||null:null;
+const quandoAp=t=>{if(!t)return'—';const d=new Date(t);return br(d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()))+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())};
 
 /* ---------- planos e Pix ---------- */
 const PLANOS=[{id:'individual',nome:'Individual',desc:'1 profissional (ex.: manicure sozinha)',mes:24.9,ano:249},{id:'salao',nome:'Salão',desc:'até 3 profissionais',mes:39.9,ano:399},{id:'maior',nome:'Salão maior',desc:'4 ou mais profissionais',mes:59.9,ano:599}];
@@ -285,6 +288,15 @@ function telaInicial(id){const s=lista.find(x=>x.id===id)||{};
     <p class="small muted" style="margin:10px 0 0">Não sabe qual celular ela usa? Mande as duas.</p>`,()=>{
     Object.keys(IMGS).forEach(k=>pegaImg(k).catch(()=>{}));
     $('#mBox').onclick=e=>{const b=e.target.closest('[data-envimg]');if(b)mandaImgs(id,b.dataset.envimg.split(','))}})}
+function aparelhos(id){const s=lista.find(x=>x.id===id)||{},l=limDe(s);
+  const lista_=()=>[...(apars[id]||[])].sort((a,b)=>(b.ultimo||0)-(a.ultimo||0)).map(a=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span><b>${esc(a.nome||'Aparelho')}</b><br><span class="small muted">${a.quem?esc(a.quem)+' · ':''}entrou ${quandoAp(a.primeiro)} · último uso ${quandoAp(a.ultimo)}</span></span><button class="btn ghost" data-apx="${esc(a.id)}">Desconectar</button></div>`).join('')||'<p class="muted">Nenhum aparelho conectado.</p>';
+  modal('Aparelhos · '+(s.nome||id),`<p class="small muted" style="margin:-6px 0 8px">Limite do plano: <b>${l&&l.ap?l.ap+' aparelhos':'sem limite'}</b>${s.plano!=='pago'?' (em teste não tem limite)':''}. Quem passar do limite fica bloqueado até desconectar outro.</p>
+    <div id="apL">${lista_()}</div>
+    <label class="small" style="margin-top:12px">Liberar mais aparelhos só para este salão <span class="muted">(vazio = limite do plano)</span><input id="apLim" type="number" min="1" max="50" inputmode="numeric" value="${esc(s.limAp||'')}"></label>
+    <button class="btn" id="apLimOk" style="width:100%;margin-top:8px">Salvar limite</button>`,()=>{
+    $('#mBox').onclick=async e=>{const b=e.target.closest('[data-apx]');if(!b)return;
+      try{await db.collection('saloes').doc(id).collection('aparelhos').doc(b.dataset.apx).delete();toast('Desconectado: esse aparelho vai pedir a senha de novo');setTimeout(()=>{if($('#apL'))$('#apL').innerHTML=lista_()},400)}catch(err){toast('Não foi possível: '+(err.code||'erro'))}};
+    $('#apLimOk').onclick=async()=>{const v=+$('#apLim').value||0;try{await db.collection('saloes').doc(id).update({limAp:v?v:firebase.firestore.FieldValue.delete()});toast(v?'Limite: '+v+' aparelhos':'Volta ao limite do plano')}catch(err){toast('Não foi possível salvar')}}})}
 function editaContato(id){const s=lista.find(x=>x.id===id);if(!s)return;
   modal('Contato · '+(s.nome||id),`<form id="fCt" style="display:grid;gap:12px">
     <label>WhatsApp da dona<input id="cW" type="tel" inputmode="numeric" maxlength="15" required placeholder="(51) 99999-9999" value="${esc(maskTel(s.contato))}"></label>
@@ -307,7 +319,10 @@ async function iniciar(){
     if(!a||!a.exists){$('#msg').textContent='Esta conta não é de administrador. Seu UID: '+u.uid;await auth.signOut();return}
     $('#login').classList.add('hide');$('#app').classList.remove('hide');$('#quem').textContent=u.email;carregaPix();
     db.collection('saloes').onSnapshot(q=>{lista=q.docs.map(d=>({id:d.id,...d.data()}));
-      lista.forEach(s=>{if(pinSub[s.id])return;pinSub[s.id]=db.collection('saloes').doc(s.id).collection('meta').doc('config').onSnapshot(d=>{pins[s.id]=(d.exists&&d.data().pinGerente)||'';quer[s.id]=(d.exists&&d.data().planoEscolhido)||null;desenha()},()=>{})});
+      lista.forEach(s=>{if(pinSub[s.id])return;pinSub[s.id]=db.collection('saloes').doc(s.id).collection('meta').doc('config').onSnapshot(d=>{pins[s.id]=(d.exists&&d.data().pinGerente)||'';quer[s.id]=(d.exists&&d.data().planoEscolhido)||null;desenha()},()=>{});
+        const r=db.collection('saloes').doc(s.id);
+        r.collection('aparelhos').onSnapshot(q=>{apars[s.id]=q.docs.map(x=>x.data());desenha()},()=>{});
+        r.collection('profs').onSnapshot(q=>{nProfs[s.id]=q.docs.length;desenha()},()=>{})});
       desenha();syncPix()},()=>toast('Sem permissão para listar salões'));
   });
 }
@@ -325,6 +340,8 @@ function desenha(){
       <div class="small">PIN da gerência: ${pins[s.id]===undefined?'…':pins[s.id]?`<b>${verPin[s.id]?esc(pins[s.id]):'••••'}</b> <button class="lk" data-vp="${esc(s.id)}">${verPin[s.id]?'esconder':'mostrar'}</button> · <button class="lk" data-zp="${esc(s.id)}">zerar</button>`:'<i>ainda não criado — a dona cria no primeiro acesso</i>'}</div>
       <div class="small">Plano: ${planoDe(s)?`<b>${esc(planoDe(s).nome)}</b> ${esc(CICLOS[s.ciclo||'mes'])} · ${brl(s.valor||preco(s.pacote,s.ciclo||'mes'))}`:'<i>não escolhido</i>'}${(s.pagamentos||[]).length?` · último pagamento ${br(s.pagamentos[s.pagamentos.length-1].data)} <button class="lk" data-hist="${esc(s.id)}">ver todos</button>`:''}</div>
       ${quer[s.id]&&PLANOS.some(p=>p.id===quer[s.id].pacote)?`<div class="small" style="background:var(--blush);border-radius:10px;padding:6px 10px">👑 A dona escolheu: <b>${esc(PLANOS.find(p=>p.id===quer[s.id].pacote).nome)} ${esc(CICLOS[quer[s.id].ciclo]||'')}</b> · ${brl(quer[s.id].valor)} em ${br(new Date(quer[s.id].ts||0).toISOString().slice(0,10))}</div>`:''}
+      ${(()=>{const l=limDe(s),np=nProfs[s.id],ap=apars[s.id]||[],la=+s.limAp||(l&&l.ap)||0,pa=l&&l.profs&&np>l.profs,aa=la&&ap.length>la;
+        return`<div class="small">Profissionais: <b style="color:${pa?'var(--bad)':'inherit'}">${np===undefined?'…':np}${l&&l.profs?' de '+l.profs:''}</b>${pa?' ⚠️ passou do plano':''} · Aparelhos: <b style="color:${aa?'var(--bad)':'inherit'}">${ap.length}${la?' de '+la:''}</b> <button class="lk" data-aps="${esc(s.id)}">ver</button></div>`})()}
       <label class="small">Pago até<input type="date" value="${esc(s.vence||'')}" data-vence="${esc(s.id)}"></label>
       <div class="row">
         <button class="btn green" data-boas="${esc(s.id)}">📲 Mensagem de boas-vindas</button>
@@ -378,6 +395,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
       b.disabled=false;b.textContent='Baixar backup';toast('Backup baixado');return}
     if(d.cobrar){cobrar(d.cobrar);return}
     if(d.ct){editaContato(d.ct);return}
+    if(d.aps){aparelhos(d.aps);return}
     if(d.tela){telaInicial(d.tela);return}
     if(d.boas){boasVindas(d.boas,(lista.find(x=>x.id===d.boas)||{}).senha||'');return}
     if(d.hist){historico(d.hist);return}
