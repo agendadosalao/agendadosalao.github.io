@@ -181,6 +181,7 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
 .li .g{flex:1}
 .li a,.wa{color:var(--ok);font-weight:700;text-decoration:none}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:16px}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.gal button{padding:0;border:0;background:var(--blush);aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer}.gal img{width:100%;height:100%;object-fit:cover;display:block}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 .kpi b{display:block;font-family:"Playfair Display",Georgia,serif;font-size:30px;line-height:1.1}
 .kpi.big{background:var(--rose);color:#fff;border:0}.kpi.big .muted{color:#ffe1ec}
@@ -373,7 +374,7 @@ function exemplo(){
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 let novoS=false;if(!S||!S.config){S=exemplo();novoS=true}
-COLS.forEach(c=>S[c]=S[c]||[]);
+COLS.forEach(c=>S[c]=S[c]||[]);S.galeria=S.galeria||[];
 S.config=Object.assign({abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''},S.config);
 let SID=SALAO_ID;
 if(novoS)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
@@ -420,7 +421,7 @@ async function conectar(){
     fb=db.collection('saloes').doc(SID);
     if(apSub){apSub();apSub=null}apReg=false;aps=[];vigiaAparelhos();
     // começa do zero: nada do aparelho mistura com a nuvem
-    COLS.forEach(c=>S[c]=[]);
+    COLS.forEach(c=>S[c]=[]);S.galeria=[];
     metaPronto=false;S.config={nome:'Salão',pinGerente:'',abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],whats:''};
     let temMeta=false;const pronto=new Set();
     fb.onSnapshot(d=>{const x=d.exists?d.data():{};salaoAtivo=x.ativo===true;rootFoto=x.foto||'';plano={vence:x.vence||'',tipo:x.plano||'',pacote:x.pacote||'',ciclo:x.ciclo||''};limApExtra=+x.limAp||0;setTimeout(checaAparelho);if(x.cobr&&x.cobr.chave)COBR=x.cobr;setLogo(S.config.logo||rootFoto);if(!temMeta&&x.nome)S.config.nome=x.nome;render()},()=>{});
@@ -429,6 +430,7 @@ async function conectar(){
     COLS.forEach(c=>fb.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>d.data());
       if(!pronto.has(c)){pronto.add(c);if(pronto.size===COLS.length+1&&salaoAtivo){S.ags.filter(a=>a.data>=hoje()).forEach(a=>espelho(a));publicar()}}
       render()},err=>{$('#sync').textContent='Sem permissão'}));
+    fb.collection('publico').where('tipo','==','foto').onSnapshot(q=>{S.galeria=q.docs.map(d=>d.data());if(tab==='servicos'&&svAba==='fotos')render()},()=>{});
     $('#sync').textContent='Online ●';
   }catch(e){fb=null;$('#sync').textContent='Neste aparelho'}
 }
@@ -830,14 +832,75 @@ function vClientes(){
 }
 let buscaSv='';
 function vServicos(){
+  if(svAba==='fotos'){vFotos();return}
   const q=norm(buscaSv),uso={};S.ags.forEach(a=>{uso[a.servicoId]=(uso[a.servicoId]||0)+1});
   const L=S.servicos.filter(s=>!q||norm(s.nome).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
   $('#view').innerHTML=`
-  <div class="sec-h"><h2>Serviços</h2><button class="btn" id="novoSv">+ Serviço</button></div>
+  ${abasSv()}<div class="sec-h"><h2>Serviços</h2><button class="btn" id="novoSv">+ Serviço</button></div>
   <p class="small muted" style="margin-top:-6px">Toda a equipe pode cadastrar, mudar preço e excluir serviços.</p>
   <input id="buscaSv" placeholder="Buscar serviço" value="${esc(buscaSv)}" style="margin-bottom:12px">
   <div class="list">${L.map(s=>`<div class="li"><div class="g"><b>${esc(s.nome)}</b><div class="small muted">${esc(s.dur)} min · ${uso[s.id]||0} agendamento${uso[s.id]===1?'':'s'}</div></div><b style="font-size:18px">${brl(s.preco)}</b><button class="btn ghost" data-sv="${esc(s.id)}">Editar</button></div>`).join('')||'<p class="muted">Nenhum serviço encontrado.</p>'}</div>`;
   const b=$('#buscaSv');b.oninput=()=>{buscaSv=b.value;const p=b.selectionStart;vServicos();const n=$('#buscaSv');n.focus();n.setSelectionRange(p,p)};
+}
+/* ---------- GALERIA DE TRABALHOS (a cliente vê no app de agendamento) ---------- */
+let svAba='servicos',galP='';const GAL_MAX=30;
+const abasSv=()=>`<div class="chips" style="margin-bottom:14px"><button class="chip ${svAba==='servicos'?'on':''}" data-sva="servicos">Serviços</button><button class="chip ${svAba==='fotos'?'on':''}" data-sva="fotos">📸 Fotos dos trabalhos</button></div>`;
+function vFotos(){
+  const L=S.galeria.filter(f=>!galP||f.profId===galP).sort((a,b)=>b.ts-a.ts);
+  const cont=id=>S.galeria.filter(f=>f.profId===id).length;
+  $('#view').innerHTML=`${abasSv()}<div class="sec-h"><h2>Fotos dos trabalhos</h2><button class="btn" id="novaFoto">📸 Postar foto</button></div>
+  <p class="small muted" style="margin-top:-6px">As clientes veem estas fotos no app de agendamento e podem pedir o mesmo serviço. Até ${GAL_MAX} por profissional: quando passa, a mais antiga sai sozinha.</p>
+  ${S.profs.length>1?`<div class="chips" style="margin-bottom:12px"><button class="chip ${!galP?'on':''}" data-galp="">Todas (${S.galeria.length})</button>${S.profs.map(p=>`<button class="chip ${galP===p.id?'on':''}" data-galp="${esc(p.id)}">${esc(p.nome)} (${cont(p.id)})</button>`).join('')}</div>`:''}
+  ${L.length?`<div class="gal">${L.map(f=>`<button data-foto="${esc(f.id)}" aria-label="${esc(f.servico||'Foto')}"><img src="${esc(f.thumb)}" alt="" loading="lazy"></button>`).join('')}</div>`:`<div class="card" style="text-align:center"><p style="font-size:40px;margin:0">💅📸</p><p><b>Mostre os trabalhos de vocês!</b></p><p class="small muted">Tire uma foto depois de cada atendimento caprichado. A cliente vê no app e já agenda o mesmo serviço.</p></div>`}
+  <input type="file" accept="image/*" id="galIn" hidden>`;
+}
+function lerImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u})}
+function quadrado(im,lado,maxKB){
+  const c=document.createElement('canvas');c.width=c.height=lado;const x=c.getContext('2d'),w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);
+  x.fillStyle='#fff';x.fillRect(0,0,lado,lado);x.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,lado,lado);
+  let q=.85,d;do{d=c.toDataURL('image/jpeg',q);q-=.07}while(d.length*.75>maxKB*1024&&q>.3);return d;
+}
+async function postarFoto(file){
+  let med,thumb;
+  try{const im=await lerImg(file);med=quadrado(im,800,95);thumb=quadrado(im,200,16)}catch(e){toast('Não foi possível abrir essa foto');return}
+  const eu=!isG()&&ME.id;
+  modal('Postar foto',`<img src="${med}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px;aspect-ratio:1;object-fit:cover">
+  <form id="fFoto">
+   ${eu?'':`<label class="l">Trabalho de quem?<select id="foP" required><option value="">Escolha</option>${S.profs.filter(p=>!profBloq(p.id)).map(p=>`<option value="${esc(p.id)}" ${galP===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select></label>`}
+   <label class="l">Qual serviço?<select id="foS"><option value="">Sem serviço (só foto)</option>${S.servicos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(s=>`<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('')}</select></label>
+   <label class="l">Legenda <span class="small muted">(opcional)</span><input id="foL" maxlength="60" placeholder="Ex.: francesinha com glitter"></label>
+   <label style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><input type="checkbox" id="foR" style="width:22px;height:22px"> Aparece o rosto da cliente</label>
+   <label id="foAutW" class="hide" style="display:flex;gap:10px;align-items:center;margin-bottom:10px;background:#fff3d6;padding:10px;border-radius:12px"><input type="checkbox" id="foA" style="width:22px;height:22px"> <b>A cliente autorizou postar a foto?</b></label>
+   <p class="small muted">Dica: fotos das mãos ou do cabelo de costas não precisam de autorização.</p>
+   <div class="row"><button class="btn">Publicar</button><button type="button" class="btn ghost" data-close>Cancelar</button></div></form>`,()=>{
+    const r=$('#foR'),a=$('#foA');r.onchange=()=>{$('#foAutW').classList.toggle('hide',!r.checked);a.required=r.checked};
+    $('#fFoto').onsubmit=e=>{e.preventDefault();
+      const pid=eu||$('#foP').value,sv=S.servicos.find(x=>x.id===$('#foS').value);if(!pid)return;
+      const f={tipo:'foto',id:uid(),profId:pid,servicoId:sv?sv.id:'',servico:sv?sv.nome:'',legenda:$('#foL').value.trim(),thumb,ts:Date.now(),autor:meNome(),rosto:r.checked};
+      closeM();salvaFoto(f,med)};
+  });
+}
+function salvaFoto(f,med){
+  const velhas=S.galeria.filter(x=>x.profId===f.profId).sort((a,b)=>a.ts-b.ts).slice(0,Math.max(0,S.galeria.filter(x=>x.profId===f.profId).length+1-GAL_MAX));
+  if(fb){const P=fb.collection('publico');toast('Enviando…');
+    P.doc('gm_'+f.id).set({tipo:'fotoM',id:f.id,img:med}).then(()=>P.doc('g_'+f.id).set(f)).then(()=>{velhas.forEach(apagaFotoDB);toast('Foto publicada! 💅')},()=>toast('Não foi possível enviar. Confira a internet.'));return}
+  S.galeria.push({...f,med});
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){S.galeria.pop();toast('Sem espaço neste aparelho para mais fotos');return}
+  velhas.forEach(apagaFotoDB);render();toast('Foto publicada! 💅');
+}
+function apagaFotoDB(f){
+  if(fb){const P=fb.collection('publico');P.doc('g_'+f.id).delete();P.doc('gm_'+f.id).delete();return}
+  S.galeria=S.galeria.filter(x=>x.id!==f.id);persist();render();
+}
+const fotoGrande=f=>f.med?Promise.resolve(f.med):fb?fb.collection('publico').doc('gm_'+f.id).get().then(d=>d.exists&&d.data().img||f.thumb,()=>f.thumb):Promise.resolve(f.thumb);
+function verFoto(f){
+  const p=prof(f.profId)||{},pode=isG()||(ME&&ME.id===f.profId);
+  modal(f.servico||'Foto',`<img id="foG" src="${esc(f.thumb)}" alt="" style="width:100%;border-radius:16px;aspect-ratio:1;object-fit:cover;background:var(--blush)">
+  <p style="margin:10px 0 4px"><b>${esc(p.nome||'')}</b>${f.legenda?' · '+esc(f.legenda):''}</p><p class="small muted" style="margin-top:0">Postada em ${esc(fmtD(dstr(new Date(f.ts))))}${f.rosto?' · cliente autorizou':''}</p>
+  <div class="row">${pode?'<button class="btn red" id="foDel">Apagar foto</button>':''}<button class="btn ghost" data-close>Fechar</button></div>`,()=>{
+    fotoGrande(f).then(src=>{const i=$('#foG');if(i&&typeof src==='string'&&src.startsWith('data:image/'))i.src=src});
+    if($('#foDel'))$('#foDel').onclick=()=>confirma('Apagar esta foto? As clientes não vão ver mais.',()=>{apagaFotoDB(f);toast('Foto apagada')});
+  });
 }
 function cliForm(c){
   const n=!c;c=c||{id:uid(),nome:'',tel:'',obs:''};
@@ -1193,6 +1256,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.clos
 function confirma(txt,ok){modal('Confirmar',`<p>${esc(txt)}</p><div class="row"><button class="btn red" id="cfOk">Sim</button><button class="btn ghost" data-close>Não</button></div>`,()=>{$('#cfOk').onclick=()=>{closeM();ok()}})}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('hide'),1800)}
 
+document.addEventListener('change',e=>{if(e.target.id==='galIn'&&e.target.files[0])postarFoto(e.target.files[0])});
 /* ---------- cliques da tela ---------- */
 document.addEventListener('submit',e=>{
   if(e.target.id==='fAv'){e.preventDefault();const tx=$('#avTx').value.trim();if(!tx)return;save('avisos',{id:uid(),texto:tx,autor:meNome(),cor:corSel,tipo:tipoSel,fixo:!!($('#avFixo')&&$('#avFixo').checked),ts:Date.now(),vistos:[]});if(tipoSel==='Urgente'){tipoSel='Recado';vMural();const u=document.querySelector('.notas .urgente');if(u)u.scrollIntoView({behavior:'smooth',block:'center'})}toast('Publicado no mural')}
@@ -1218,6 +1282,10 @@ $('#view').addEventListener('click',e=>{
   else if(b=c('[data-sub]')){sub=b.dataset.sub;vPainel()}else if(b=c('[data-per]')){per=b.dataset.per;vPainel()}
   else if(b=c('[data-delcx]')){const id=b.dataset.delcx;confirma('Apagar este lançamento?',()=>del('caixa',id))}
   else if(c('#novoPr')){const l=limPlano();if(l&&l.profs&&S.profs.length>=l.profs)limiteProfs();else prForm()}else if(b=c('[data-pr]'))prForm(prof(b.dataset.pr));
+  else if(b=c('[data-sva]')){svAba=b.dataset.sva;render();scrollTo(0,0)}
+  else if(b=c('[data-galp]')){galP=b.dataset.galp;render()}
+  else if(b=c('[data-foto]')){const f=S.galeria.find(x=>x.id===b.dataset.foto);if(f)verFoto(f)}
+  else if(c('#novaFoto')){const i=$('#galIn');i.value='';i.click()}
   else if(c('#novoSv'))svForm();else if(b=c('[data-sv]'))svForm(S.servicos.find(x=>x.id===b.dataset.sv));
   else if(b=c('[data-pok]')){const p=S.pedidos.find(x=>x.id===b.dataset.pok);if(p)aceitarPed(p)}
   else if(b=c('[data-psug]')){const p=S.pedidos.find(x=>x.id===b.dataset.psug);if(p)sugerirPed(p)}

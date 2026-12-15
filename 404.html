@@ -63,11 +63,23 @@ label.l{display:grid;gap:5px;font-size:14px;font-weight:500;margin-bottom:12px}
 .ok{display:grid;justify-items:center;text-align:center;gap:12px;padding:20px 0}
 .ok .ck{width:84px;height:84px;border-radius:50%;background:var(--rose);color:#fff;display:grid;place-items:center;font-size:44px;animation:pop .6s cubic-bezier(.34,1.56,.64,1)}
 @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.av.mini{width:24px;height:24px;font-size:12px}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.gal button{padding:0;border:0;background:var(--blush);aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer}.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.galBar{position:sticky;bottom:0;padding:14px 0 10px;background:linear-gradient(transparent,var(--bg) 35%);margin-top:8px}
+#lb{position:fixed;inset:0;background:#000c;z-index:50;display:grid;place-items:center;padding:14px}
+.lbBox{background:var(--card);border-radius:22px;overflow:hidden;width:100%;max-width:480px;position:relative}
+.lbBox img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--blush)}
+.lbTx{padding:14px;display:grid;gap:12px}
+.lbX{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:26px;cursor:pointer}
 footer{text-align:center;padding:0 16px 30px}footer a{color:var(--mute);font-size:13px}
 </style>
 <header class="h"><div class="in"><button class="back hide" id="voltar" aria-label="Voltar">‹</button><img id="logoSalao" class="hide" alt=""><h1 id="nomeSalao">Carregando…</h1></div><div class="steps hide" id="steps"><i></i><i></i><i></i><i></i></div></header>
 <main id="tela"><p class="muted">Carregando o salão…</p></main>
 <footer id="rod"></footer>
+<div id="lb" class="hide"></div>
 <div id="toast" class="hide"></div>
 
 <script>
@@ -114,13 +126,14 @@ let qs='';try{qs=new URLSearchParams(location.search).get('s')||'';
 if(qs&&qs!==me.salao){me.salao=qs;guardar()}
 
 /* ---------- dados do salão ---------- */
-let info=null,ocup=[],peds={},fb=null,erro='';
+let info=null,ocup=[],peds={},fb=null,erro='',gal=[];
 function lerLocal(){
   let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!S||!S.config){info=null;erro='local';return}
   const c=Object.assign({abre:8,fecha:20,dias:[1,2,3,4,5,6],aceitaPedidos:true,whats:''},S.config);
   info={nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats,endereco:c.endereco||'',diasEsp:c.diasEsp||{},aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos||[],profs:(S.profs||[]).map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func}))};
   ocup=(S.ags||[]).filter(a=>!['cancelado','faltou'].includes(a.status)).map(a=>({profId:a.profId,data:a.data,hora:a.hora,dur:a.dur}));
+  gal=S.galeria||[];
   peds={};(S.pedidos||[]).forEach(p=>{if(me.pedidos.includes(p.id))peds[p.id]=p});
   (S.pedidos||[]).filter(p=>p.status==='pendente'||(p.status==='sugerido')).forEach(p=>{const d=p.status==='sugerido'&&p.sugestao?{...p,...p.sugestao}:p;ocup.push({profId:d.profId,data:d.data,hora:d.hora,dur:p.dur})});
 }
@@ -135,7 +148,7 @@ function gravarPedido(p){
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let subs=[];
 async function conectar(){
-  subs.forEach(u=>u());subs=[];info=null;erro='';$('#logoSalao').classList.add('hide');
+  subs.forEach(u=>u());subs=[];info=null;gal=[];erro='';$('#logoSalao').classList.add('hide');
   if(!me.salao){tela='codigo';desenha();return}
   try{
     const v='10.12.2';
@@ -150,6 +163,7 @@ async function conectar(){
     fb=firebase.firestore(app).collection('saloes').doc(me.salao);
     subs.push(fb.collection('publico').doc('info').onSnapshot(d=>{if(d.exists){info=d.data();erro=''}else{info=null;erro='codigo'}desenha()},()=>{erro='rede';desenha()}));
     subs.push(fb.collection('publico').doc('marca').onSnapshot(d=>{const f=d.exists?d.data().foto:'',im=$('#logoSalao');if(typeof f==='string'&&f.startsWith('data:image/')){im.src=f;im.classList.remove('hide')}else im.classList.add('hide')},()=>{}));
+    subs.push(fb.collection('publico').where('tipo','==','foto').onSnapshot(q=>{gal=q.docs.map(d=>d.data());if(tela==='inicio'||tela==='galeria')desenha()},()=>{}));
     subs.push(fb.collection('ocupados').where('data','>=',hoje()).onSnapshot(q=>{ocup=q.docs.map(d=>d.data());desenha()}));
     me.pedidos.forEach(id=>subs.push(fb.collection('pedidos').doc(id).onSnapshot(d=>{if(d.exists){peds[id]=d.data();desenha()}},()=>{})));
   }catch(e){erro='rede';desenha()}
@@ -174,7 +188,7 @@ const PASSO={servico:1,prof:2,hora:3,dados:4};
 function desenha(){
   const nome=info?info.nome:(erro==='codigo'||tela==='codigo'?'Agendar no salão':'Carregando…');
   $('#nomeSalao').textContent=nome;document.title=info?'Agendar · '+info.nome:'Agendar no salão';
-  $('#voltar').classList.toggle('hide',!PASSO[tela]);
+  $('#voltar').classList.toggle('hide',!PASSO[tela]&&tela!=='galeria');
   $('#steps').classList.toggle('hide',!PASSO[tela]);
   [...$('#steps').children].forEach((i,k)=>i.classList.toggle('on',k<(PASSO[tela]||0)));
   $('#rod').innerHTML=!FIREBASE_CONFIG?'<a href="index.html">Área do salão (equipe)</a>':(me.salao?'<a href="#" id="trocar">Trocar de salão</a>':'');
@@ -186,7 +200,7 @@ function desenha(){
   if(erro==='local'){T.innerHTML=`<div class="vazio"><h2 class="sub">Salão ainda não configurado</h2><p class="muted">Para testar, abra primeiro o app do salão neste aparelho.</p><a class="btn" href="index.html">Abrir app do salão</a></div>`;return}
   if(erro==='rede'){T.innerHTML='<div class="vazio"><h2 class="sub">Sem conexão</h2><p class="muted">Confira sua internet e tente de novo.</p><button class="btn" id="tentar">Tentar de novo</button></div>';return}
   if(!info){T.innerHTML='<p class="muted">Carregando o salão…</p>';return}
-  ({inicio:tInicio,servico:tServico,prof:tProf,hora:tHora,dados:tDados,ok:tOk})[tela](T);
+  ({inicio:tInicio,servico:tServico,prof:tProf,hora:tHora,dados:tDados,ok:tOk,galeria:tGaleria})[tela](T);
 }
 function mapaBtn(){return info.endereco?`<a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((info.nome?info.nome+', ':'')+info.endereco)}" target="_blank" rel="noopener">📍 Como chegar</a><div class="small muted" style="text-align:center;margin-top:-4px">${esc(info.endereco)}</div>`:''}
 function waSalao(txt){const w=String(info.whats||'').replace(/\D/g,'');return w?`<a class="btn wa" href="https://wa.me/55${w}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Falar com o salão no WhatsApp</a>`:''}
@@ -197,6 +211,7 @@ function tInicio(T){
   T.innerHTML=`<div class="hero">
     ${info.aceitaPedidos?'<button class="btn big" data-ir="servico">Agendar horário</button>':'<div class="resumo">O salão não está recebendo pedidos pelo app agora. Fale direto com ele.</div>'}
     ${waSalao('Olá! Vim pelo app de agendamento.')}${mapaBtn()}</div>
+    ${fotos().length?`<h2 class="sub">Nossos trabalhos</h2><div class="gal">${fotos().slice(0,8).map(fotoBt).join('')}</div><button class="btn ghost" data-ir="galeria" style="width:100%;margin:10px 0 24px">Ver todos os trabalhos (${fotos().length})</button>`:''}
     <h2 class="sub">Meus horários</h2>
     ${fut.length?fut.map(cardPed).join(''):'<p class="muted">Você ainda não tem horários marcados por aqui.</p>'}
     ${pas.length?`<h3 style="font-size:19px;margin:20px 0 10px">Anteriores</h3>${pas.map(cardPed).join('')}`:''}`;
@@ -242,15 +257,48 @@ function tOk(T){
   <button class="btn" data-ir="inicio">Ver meus horários</button>${waSalao(`Olá! Acabei de pedir um horário pelo app: ${bk.servicoNome} em ${fmtD(bk.data)} às ${bk.hora}.`)}</div>`;
 }
 
+/* ---------- galeria de trabalhos ---------- */
+let galP='',galS='';
+const fotos=()=>gal.filter(f=>f&&typeof f.thumb==='string'&&f.thumb.startsWith('data:image/')&&pr(f.profId)).sort((a,b)=>(b.ts||0)-(a.ts||0));
+const fotoBt=f=>`<button data-gf="${esc(f.id)}" aria-label="${esc(f.servico||'Foto')}"><img src="${esc(f.thumb)}" alt="" loading="lazy"></button>`;
+function tGaleria(T){
+  const tudo=fotos(),dele=tudo.filter(f=>!galP||f.profId===galP);
+  const tags=[...new Set(dele.map(f=>f.servico).filter(Boolean))].sort();if(galS&&!tags.includes(galS))galS='';
+  const L=dele.filter(f=>!galS||f.servico===galS),P=pr(galP),comFoto=info.profs.filter(p=>tudo.some(f=>f.profId===p.id));
+  T.innerHTML=`${comFoto.length>1?`<div class="chips" style="margin-bottom:14px"><button class="chip ${!galP?'on':''}" data-gp="">Todas</button>${comFoto.map(p=>`<button class="chip ${galP===p.id?'on':''}" data-gp="${esc(p.id)}"><span class="av mini" style="background:${esc(p.cor)}">${esc((p.nome||'?')[0])}</span>${esc(p.nome)}</button>`).join('')}</div>`:''}
+  ${P?`<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="av" style="background:${esc(P.cor)};width:56px;height:56px;font-size:24px">${esc((P.nome||'?')[0])}</span><div><h2 class="sub" style="margin:0">${esc(P.nome)}</h2><div class="small muted">${esc(P.func||'')}${P.func?' · ':''}${dele.length} trabalho${dele.length===1?'':'s'}</div></div></div>`:'<h2 class="sub">Nossos trabalhos</h2>'}
+  ${tags.length>1?`<div class="chips" style="margin-bottom:12px"><button class="chip ${!galS?'on':''}" data-gs="">Tudo</button>${tags.map(t=>`<button class="chip ${galS===t?'on':''}" data-gs="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
+  ${L.length?`<div class="gal">${L.map(fotoBt).join('')}</div>`:'<p class="muted">Ainda não tem fotos aqui.</p>'}
+  ${info.aceitaPedidos?`<div class="galBar"><button class="btn big" data-agp="${esc(galP)}">Agendar${P?' com '+esc(P.nome):' horário'}</button></div>`:''}`;
+}
+function verFoto(f){
+  const P=pr(f.profId)||{},s=sv(f.servicoId),lb=$('#lb');
+  lb.innerHTML=`<div class="lbBox"><button class="lbX" data-lbx aria-label="Fechar">×</button><img id="lbImg" src="${esc(f.thumb)}" alt="">
+  <div class="lbTx"><div style="display:flex;align-items:center;gap:10px"><span class="av" style="background:${esc(P.cor)}">${esc((P.nome||'?')[0])}</span><div><b>${esc(f.servico||'Trabalho')}</b><div class="small muted">por ${esc(P.nome||'')}${f.legenda?' · '+esc(f.legenda):''}</div></div></div>
+  ${info.aceitaPedidos?`<button class="btn big" data-quero="${esc(f.id)}">💖 Quero esse</button>`:waSalao(`Olá! Vi no app o trabalho de ${f.servico||'vocês'} com ${P.nome||''} e quero agendar.`)}</div></div>`;
+  lb.classList.remove('hide');document.body.style.overflow='hidden';
+  const ok=src=>{const i=$('#lbImg');if(i&&typeof src==='string'&&src.startsWith('data:image/'))i.src=src};
+  if(f.med)ok(f.med);else if(fb)fb.collection('publico').doc('gm_'+f.id).get().then(d=>{if(d.exists)ok(d.data().img)},()=>{});
+}
+addEventListener('keydown',e=>{if(e.key==='Escape')fechaFoto()});
+function fechaFoto(){$('#lb').classList.add('hide');$('#lb').innerHTML='';document.body.style.overflow=''}
+
 /* ---------- ações ---------- */
 document.addEventListener('click',e=>{
   const c=s=>e.target.closest(s);let b;
-  if(b=c('[data-ir]')){tela=b.dataset.ir;if(tela==='servico'){bk={};buscaS=''}desenha();scrollTo(0,0)}
+  if(c('[data-lbx]')||e.target.id==='lb'){fechaFoto();return}
+  if(b=c('[data-gf]')){const f=gal.find(x=>x.id===b.dataset.gf);if(f)verFoto(f);return}
+  if(b=c('[data-quero]')){const f=gal.find(x=>x.id===b.dataset.quero);fechaFoto();if(!f)return;bk={profId:pr(f.profId)?f.profId:'qualquer'};
+    if(sv(f.servicoId)){bk.servicoId=f.servicoId;tela='hora'}else tela='servico';desenha();scrollTo(0,0);return}
+  if(b=c('[data-gp]')){galP=b.dataset.gp;galS='';desenha();return}
+  if(b=c('[data-gs]')){galS=b.dataset.gs;desenha();return}
+  if(b=c('[data-agp]')){bk={};buscaS='';if(b.dataset.agp)bk.profId=b.dataset.agp;tela='servico';desenha();scrollTo(0,0);return}
+  if(b=c('[data-ir]')){tela=b.dataset.ir;if(tela==='galeria'){galP='';galS=''}if(tela==='servico'){bk={};buscaS=''}desenha();scrollTo(0,0)}
   else if(b=c('[data-sv]')){bk.servicoId=b.dataset.sv;bk.hora='';tela='prof';desenha();scrollTo(0,0)}
   else if(b=c('[data-pf]')){bk.profId=b.dataset.pf;bk.hora='';tela='hora';desenha();scrollTo(0,0)}
   else if(b=c('[data-dia]')){bk.data=b.dataset.dia;bk.hora='';desenha();b=document.querySelector('.dia.on');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
   else if(b=c('[data-hr]')){bk.hora=b.dataset.hr;bk.profReal=b.dataset.p;tela='dados';desenha();scrollTo(0,0)}
-  else if(c('#voltar')){tela={servico:'inicio',prof:'servico',hora:'prof',dados:'hora'}[tela]||'inicio';desenha()}
+  else if(c('#voltar')){tela={servico:'inicio',prof:'servico',hora:'prof',dados:'hora',galeria:'inicio'}[tela]||'inicio';desenha()}
   else if(b=c('[data-sim]')){const p=peds[b.dataset.sim];if(p&&p.sugestao){gravarPedido({...p,data:p.sugestao.data,hora:p.sugestao.hora,profId:p.sugestao.profId,status:'pendente',sugestaoAceita:true,sugestao:null}).then(()=>toast('Pronto! O salão vai confirmar'),()=>toast('Não foi possível responder agora'))}}
   else if(b=c('[data-nao]')){const p=peds[b.dataset.nao];if(p){gravarPedido({...p,status:'cancelado',motivo:'Cliente não pôde no horário sugerido'}).then(()=>toast('Tudo bem, você pode pedir outro horário'),()=>toast('Não foi possível responder agora'))}}
   else if(b=c('[data-canc]')){const p=peds[b.dataset.canc];if(p&&b.dataset.ok){gravarPedido({...p,status:'cancelado',motivo:'Cancelado pela cliente'}).then(()=>toast('Pedido cancelado'),()=>toast('Não foi possível cancelar agora'))}else{b.dataset.ok='1';b.textContent='Toque de novo para cancelar';b.style.background='var(--bad)';b.style.color='#fff'}}

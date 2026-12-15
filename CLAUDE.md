@@ -26,10 +26,15 @@ O repositório antigo `Brunolemosxd/mural-salao` tem uma cópia dos mesmos arqui
 - `saloes/{sid}/{profs,servicos,ags,avisos,clientes,caixa,pedidos}` → dados da equipe
 - `saloes/{sid}/publico/info` e `publico/marca` → o que a cliente vê (serviços, profissionais, horários, foto)
 - `saloes/{sid}/publico/login` → e-mail interno para entrar só com o código
+- `saloes/{sid}/publico/g_{id}` → foto da galeria (`tipo:'foto', profId, servicoId, servico, legenda, thumb 200px, ts, autor, rosto`) e `publico/gm_{id}` → foto grande 800px (`tipo:'fotoM', img`). Fica em `publico` para a cliente ler sem mudar regras.
 - `saloes/{sid}/ocupados/{agId}` → horários ocupados sem nome de cliente (espelho da agenda)
 
 ## Funcionalidades já feitas (index.html)
 Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = concluir/remarcar/cancelar, pagamento), Pedidos do app da cliente (aceitar/sugerir/recusar), Clientes, Serviços (toda a equipe edita), Painel (resumo, caixa, comissões, equipe, Dados da Empresa com % de perfil), WhatsApp com mensagem pronta + link do Google Maps, feriados nacionais/RS com pergunta na véspera, avisos de fim do teste/plano (7 dias e último dia), backup em arquivo + lembrete semanal, lembrete do horário para a cliente no dia anterior (card no Mural com WhatsApp pronto; `ags.lembrado`), PIN da gerência criado no primeiro acesso, botão verde "Ajuda" no topo (WhatsApp `SUPORTE_WHATS`), faixa VIP no topo com os dias restantes (só gerência), tema de Natal de 1/dez a 6/jan (desliga tocando no ícone do usuário no topo; `localStorage salaoMural_natal`).
+
+## Galeria de trabalhos
+- Equipe: Serviços › "📸 Fotos dos trabalhos" › Postar foto (corta quadrado e comprime no celular; escolhe profissional, serviço e legenda; se aparece o rosto, exige "A cliente autorizou"). Máx. 30 por profissional (a mais antiga sai). Apaga: a própria profissional ou a gerência. Sem nuvem fica em `S.galeria` (localStorage).
+- Cliente: "Nossos trabalhos" na tela inicial e tela `galeria` (filtro por profissional e por serviço, grade de 4, foto grande com "💖 Quero esse" → já abre o horário com o serviço e a profissional).
 
 ## Cobranças (admin.html)
 - Planos: Individual (1 prof.) R$ 24,90/mês ou R$ 249/ano · Salão (até 3) R$ 39,90 ou R$ 399 · Salão maior (4+) R$ 59,90 ou R$ 599. Preços editáveis no painel.
