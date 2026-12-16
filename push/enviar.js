@@ -93,7 +93,11 @@ function criaRobo({ db, fcm }) {
       const link = SITE + '/' + encodeURIComponent(sid);
       const tk = await cliente(sid, p.clienteUid);
       if (p.status === 'aceito')
-        return envia(tk, p.remarcado ? '🔁 Seu horário mudou' : '✅ Horário confirmado!', `${p.servico} · ${quando}${prof ? ' com ' + prof : ''} · ${s.nome}`, link, 'ped-' + ref);
+      {
+        const fora = (Array.isArray(p.itens) ? p.itens : []).filter(x => x.fora).map(x => x.servico).join(', ');
+        return envia(tk, p.remarcado ? '🔁 Seu horário mudou' : fora ? '✅ Horário confirmado (em parte)' : '✅ Horário confirmado!',
+          corta(`${p.servico} · ${quando}${prof ? ' com ' + prof : ''} · ${s.nome}${fora ? '. Não vai dar: ' + fora : ''}`, 230), link, 'ped-' + ref);
+      }
       if (p.status === 'sugerido' && p.sugestao)
         return envia(tk, '🕐 O salão sugeriu outro horário', `${p.servico} · ${fmt(p.sugestao.data, p.sugestao.hora)}. Toque para aceitar ou recusar.`, link, 'ped-' + ref);
       if (p.status === 'recusado')

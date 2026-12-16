@@ -36,6 +36,7 @@ Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = conclu
 - Cliente escolhe 1 a 6 serviços (toque marca/desmarca, numerados na ordem), escolhe a profissional de cada um (ou "Qualquer") e o app acha horários em sequência, cada serviço na agenda da profissional certa.
 - Pedido com mais de 1 serviço tem `itens: [{servicoId, servico, profId, ini (min depois do início), dur, valor}]`; `servico` = nomes com " + ", `dur`/`valor` = totais, `profId` = do 1º. Pedido de 1 serviço continua sem `itens`.
 - Ao aceitar, cria um `ag` por item com `grupo` (= id do pedido), `item` (índice) e `combo` (texto "08:00 Escova (Ana) + …", aparece no Mural, nas ações e no WhatsApp). Lembrete do dia anterior: um por pacote. Remarcar/cancelar oferecem mover/cancelar o pacote todo.
+- Aceitar em parte: em Pedidos, tocar num serviço tira/põe (`pedFora`, só na tela). Os tirados ficam em `itens` com `fora:true`; `servico/valor/dur/profId/hora` passam a ser só dos aceitos (`parcial:true`). A cliente vê riscado "o salão não vai conseguir fazer" e o WhatsApp/notificação avisam.
 
 ## Galeria de trabalhos
 - Equipe: Serviços › "📸 Fotos dos trabalhos" › Postar foto (corta quadrado e comprime no celular; escolhe profissional, serviço e legenda; se aparece o rosto, exige "A cliente autorizou"). Máx. 30 por profissional (a mais antiga sai). Apaga: a própria profissional ou a gerência. Sem nuvem fica em `S.galeria` (localStorage).

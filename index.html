@@ -183,6 +183,9 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:16px}
 .gal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.gal button{padding:0;border:0;background:var(--blush);aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer}.gal img{width:100%;height:100%;object-fit:cover;display:block}
 .itens{display:grid;gap:3px;margin:4px 0}.itens .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.pit{display:flex;gap:8px;align-items:flex-start;text-align:left;width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font:inherit;color:inherit}
+.pit .pck{width:24px;height:24px;border-radius:50%;background:#2fb08a;color:#fff;display:grid;place-items:center;font-weight:700;flex:none;font-size:13px}
+.pit.fora{opacity:.75;border-style:dashed}.pit.fora .pck{background:var(--bad,#c2362f)}.pit.fora .nm{text-decoration:line-through}
 .combo{color:var(--berry,#7a1f4a);font-weight:600}
 .pushC{border:2px solid var(--rose);background:var(--blush,#fff0f5);margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
@@ -717,7 +720,7 @@ function waMsg0(a,tipo){const p=prof(a.profId)||{},nm=(a.cliente||'').split(' ')
   if(tipo==='sugestao')return`Olá ${nm}! Recebemos seu pedido no ${S.config.nome}. Aquele horário não vai dar, mas podemos ${q} — ${s}. Pode aceitar pelo app ou responder aqui 💖`;
   if(tipo==='lembrete'){const dd=a.data===addDays(hoje(),1)?'amanhã, '+fmtD(a.data):fmtD(a.data);return`Olá ${nm}! Passando para lembrar do seu horário no ${S.config.nome}: ${dd} às ${a.hora} — ${s}. Te esperamos! Se não puder vir, é só avisar por aqui 💖`}
   if(tipo==='confirmar')return`Olá ${nm}! Passando para confirmar seu horário no ${S.config.nome}: ${q} — ${s}. Podemos confirmar? 💖`;
-  return`Olá ${nm}! Seu horário no ${S.config.nome} está agendado: ${q} — ${s}${+a.valor?` (${brl(a.valor)})`:''}. Te esperamos! 💖`}
+  return`Olá ${nm}! Seu horário no ${S.config.nome} está agendado: ${q} — ${s}${+a.valor?` (${brl(a.valor)})`:''}.${a.foraTxt?` Infelizmente não vamos conseguir fazer ${a.foraTxt} nesse dia 😔.`:''} Te esperamos! 💖`}
 function waBtn(a,tipo,txt){const t=String(a.tel||'').replace(/\D/g,'');if(!t)return'';return`<a class="btn wabtn" href="https://wa.me/55${t}?text=${encodeURIComponent(waMsg(a,tipo))}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>${esc(txt)}</a><div class="small muted" style="text-align:center;margin-top:4px">${esc(maskTel(a.tel))}</div>`}
 function avisar(a,titulo,tipo){
   if(!a.tel){toast(titulo);return}
@@ -820,7 +823,8 @@ const PST={pendente:['Aguardando','var(--gold)'],aceito:['Aceito','#2f8a5b'],rec
 const itensPed=p=>Array.isArray(p.itens)&&p.itens.length?p.itens:[{servicoId:p.servicoId,servico:p.servico,profId:p.profId,ini:0,dur:+p.dur||30,valor:+p.valor||0}];
 const hItem=(h,it)=>toH(toMin(h)+(+it.ini||0));
 const comboTxt=(p,h)=>itensPed(p).map(it=>`${hItem(h||p.hora,it)} ${it.servico} (${(prof(it.profId)||{}).nome||'?'})`).join(' + ');
-const conflitosPed=(p,data,hora)=>itensPed(p).map(it=>({it,c:ocupado(it.profId,data,hItem(hora,it),it.dur)})).filter(x=>x.c);
+let pedFora={};const foraDe=id=>pedFora[id]||(pedFora[id]=new Set());
+const conflitosPed=(p,data,hora)=>itensPed(p).filter((it,k)=>!foraDe(p.id).has(k)).map(it=>({it,c:ocupado(it.profId,data,hItem(hora,it),it.dur)})).filter(x=>x.c);
 function vPedidos(){
   const pend=S.pedidos.filter(p=>p.status==='pendente').sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
   const outros=S.pedidos.filter(p=>p.status!=='pendente').sort((a,b)=>(b.respondido||b.criado||0)-(a.respondido||a.criado||0)).slice(0,30);
@@ -833,22 +837,33 @@ function vPedidos(){
       <div class="row" style="justify-content:space-between"><b style="font-size:19px">${esc(p.cliente)}</b><span class="small muted">pediu ${quando(p.criado||Date.now())}</span></div>
       ${p.sugestaoAceita?'<span class="tagok">Cliente aceitou sua sugestão</span>':''}
       <div class="quando"><span class="dot" style="background:${esc(pr.cor)}"></span>${esc(fmtD(p.data))} às <b>${esc(p.hora)}</b></div>
-      ${multi?`<div class="itens">${itensPed(p).map(it=>{const q=prof(it.profId)||{};return`<div><span class="dot" style="background:${esc(q.cor)}"></span><b>${esc(hItem(p.hora,it))}</b> ${esc(it.servico)} · ${esc(q.nome||'?')} <span class="muted small">${esc(it.dur)} min</span></div>`}).join('')}</div><div class="small"><b>${itensPed(p).length} serviços</b> · total ${brl(p.valor)} · ${esc(p.dur)} min</div>`:`<div>${esc(p.servico)} com ${esc(pr.nome||'?')} · ${brl(p.valor)} · ${esc(p.dur)} min</div>`}
+      ${multi?(()=>{const F=foraDe(p.id),its=itensPed(p),ok=its.filter((it,k)=>!F.has(k));return`<div class="small muted" style="margin-top:4px">Toque num serviço para tirar ou pôr de volta:</div><div class="itens">${its.map((it,k)=>{const q=prof(it.profId)||{},fo=F.has(k);return`<button class="pit ${fo?'fora':''}" data-pit="${esc(p.id)}" data-k="${k}"><span class="pck">${fo?'✕':'✓'}</span><span><span class="nm"><b>${esc(hItem(p.hora,it))}</b> ${esc(it.servico)} · ${esc(q.nome||'?')}</span> <span class="muted small">${esc(it.dur)} min · ${brl(it.valor)}</span>${fo?' <span class="small" style="color:var(--bad);font-weight:700">não vai dar</span>':''}</span></button>`}).join('')}</div><div class="small">${F.size?`<b>Aceitar ${ok.length} de ${its.length}</b> · ${brl(ok.reduce((v,x)=>v+(+x.valor||0),0))}`:`<b>${its.length} serviços</b> · total ${brl(p.valor)} · ${esc(p.dur)} min`}</div>`})():`<div>${esc(p.servico)} com ${esc(pr.nome||'?')} · ${brl(p.valor)} · ${esc(p.dur)} min</div>`}
       <div class="small muted">${esc(maskTel(p.tel))}${p.obs?' · “'+esc(p.obs)+'”':''}</div>
       ${cs.map(({it,c})=>`<div class="small" style="color:var(--bad);font-weight:700">⚠ ${esc((prof(it.profId)||{}).nome||'')} já tem ${esc(c.cliente)} às ${esc(c.hora)} nesse horário</div>`).join('')}
-      <div class="acs3"><button class="ac ok" data-pok="${esc(p.id)}">✓ Aceitar</button><button class="ac rem" data-psug="${esc(p.id)}">↻ Outro horário</button><button class="ac can" data-pno="${esc(p.id)}">✕ Recusar</button></div>
+      <div class="acs3"><button class="ac ok" data-pok="${esc(p.id)}">✓ Aceitar${multi&&foraDe(p.id).size?' '+(itensPed(p).length-foraDe(p.id).size)+' de '+itensPed(p).length:''}</button><button class="ac rem" data-psug="${esc(p.id)}">↻ Outro horário</button><button class="ac can" data-pno="${esc(p.id)}">✕ Recusar</button></div>
     </div>`}).join('')||'<div class="card muted">Nenhum pedido esperando. Mande o link do app para suas clientes em Painel › Dados da Empresa.</div>'}</div>
   ${outros.length?`<h3 style="font-size:20px;margin:22px 0 10px">Respondidos</h3><div class="list">${outros.map(p=>{const s=PST[p.status]||[p.status,'var(--mute)'],d=p.status==='sugerido'&&p.sugestao?p.sugestao:p;return`<div class="li"><div class="g"><b>${esc(p.cliente)}</b><div class="small muted">${esc(p.servico)} · ${esc(fmtD(d.data))} às ${esc(d.hora)}${p.motivo?' · '+esc(p.motivo):''}</div></div><span class="pst" style="background:${s[1]}">${esc(s[0])}</span></div>`}).join('')}</div>`:''}`;
 }
 function aceitarPed(p){
-  const cs=conflitosPed(p,p.data,p.hora),its=itensPed(p),multi=its.length>1,combo=multi?comboTxt(p):'';
+  const todos=itensPed(p),F=foraDe(p.id),ks=todos.map((it,k)=>k).filter(k=>!F.has(k));
+  if(!ks.length){toast('Deixe pelo menos um serviço marcado, ou toque em Recusar');return}
+  const parcial=ks.length<todos.length,ini0=+todos[ks[0]].ini||0,h0=toH(toMin(p.hora)+ini0);
+  const its=todos.map(it=>({...it,ini:(+it.ini||0)-ini0}));
+  const p2={...p,hora:h0,itens:todos.length>1?its.map((it,k)=>F.has(k)?{...it,fora:true}:it):undefined};
+  const ok=ks.map(k=>its[k]),multi=ok.length>1,fim0=ok[ok.length-1];
+  const combo=multi?ok.map(it=>`${hItem(h0,it)} ${it.servico} (${(prof(it.profId)||{}).nome||'?'})`).join(' + '):'';
+  const foraTxt=parcial?todos.filter((it,k)=>F.has(k)).map(x=>x.servico).join(', '):'';
+  const cs=ok.map(it=>({it,c:ocupado(it.profId,p.data,hItem(h0,it),it.dur)})).filter(x=>x.c);
   const fim=()=>{
-    const ags=its.map((it,k)=>{const ag={id:uid(),data:p.data,hora:hItem(p.hora,it),dur:+it.dur||30,cliente:p.cliente,tel:p.tel,servicoId:it.servicoId,servico:it.servico,profId:it.profId,valor:+it.valor||0,valorManual:false,pago:false,status:'confirmado',forma:'',obs:p.obs||'',origem:'app',pedidoId:p.id};
-      if(multi){ag.grupo=p.id;ag.item=k;ag.combo=combo}return ag});
+    const ags=ok.map(it=>{const ag={id:uid(),data:p.data,hora:hItem(h0,it),dur:+it.dur||30,cliente:p.cliente,tel:p.tel,servicoId:it.servicoId,servico:it.servico,profId:it.profId,valor:+it.valor||0,valorManual:false,pago:false,status:'confirmado',forma:'',obs:p.obs||'',origem:'app',pedidoId:p.id};
+      if(multi){ag.grupo=p.id;ag.item=its.indexOf(it);ag.combo=combo}return ag});
     ags.forEach(ag=>save('ags',ag));
     if(!S.clientes.some(x=>x.nome.toLowerCase()===p.cliente.toLowerCase()))save('clientes',{id:uid(),nome:p.cliente,tel:p.tel,obs:''});
-    save('pedidos',{...p,status:'aceito',agId:ags[0].id,respondido:Date.now(),por:meNome()});
-    avisar(multi?{...ags[0],servico:p.servico,valor:+p.valor||0,combo}:ags[0],'Pedido aceito!','aviso');
+    const ped={...p2,status:'aceito',agId:ags[0].id,respondido:Date.now(),por:meNome()};
+    if(parcial){Object.assign(ped,{servicoId:ok[0].servicoId,servico:ok.map(x=>x.servico).join(' + '),profId:ok[0].profId,valor:ok.reduce((v,x)=>v+(+x.valor||0),0),dur:(+fim0.ini||0)+(+fim0.dur||30),parcial:true})}
+    if(!ped.itens)delete ped.itens;
+    save('pedidos',ped);delete pedFora[p.id];
+    avisar(multi||parcial?{...ags[0],servico:ped.servico,valor:+ped.valor||0,combo:combo||`${ags[0].servico} com ${(prof(ags[0].profId)||{}).nome||''}`,foraTxt}:ags[0],parcial?'Aceito em parte':'Pedido aceito!','aviso');
   };
   if(cs.length)confirma(cs.map(({it,c})=>`${(prof(it.profId)||{}).nome} já tem ${c.cliente} às ${c.hora}.`).join(' ')+' Aceitar mesmo assim?',fim);else fim();
 }
@@ -1348,6 +1363,7 @@ $('#view').addEventListener('click',e=>{
   else if(c('#novaFoto')){const i=$('#galIn');i.value='';i.click()}
   else if(c('[data-pushsim]')){ativaPush(true).then(ok=>{if(ok){toast('Notificações ativadas 🔔');render()}})}
   else if(c('[data-pushnao]')){try{localStorage.setItem('salaoMural_pushNao','1')}catch(err){}render()}
+  else if(b=c('[data-pit]')){const F=foraDe(b.dataset.pit),k=+b.dataset.k;F.has(k)?F.delete(k):F.add(k);const y=scrollY;render();scrollTo(0,y)}
   else if(c('#novoSv'))svForm();else if(b=c('[data-sv]'))svForm(S.servicos.find(x=>x.id===b.dataset.sv));
   else if(b=c('[data-pok]')){const p=S.pedidos.find(x=>x.id===b.dataset.pok);if(p)aceitarPed(p)}
   else if(b=c('[data-psug]')){const p=S.pedidos.find(x=>x.id===b.dataset.psug);if(p)sugerirPed(p)}
