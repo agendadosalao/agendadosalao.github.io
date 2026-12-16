@@ -66,6 +66,9 @@ label.l{display:grid;gap:5px;font-size:14px;font-weight:500;margin-bottom:12px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;display:flex;align-items:center;gap:6px;color:var(--ink)}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opt .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff}
+.opt.on .ck{background:var(--rose);border-color:var(--rose)}
+.itens{display:grid;gap:4px;margin:4px 0}
 .av.mini{width:24px;height:24px;font-size:12px}
 .gal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.gal button{padding:0;border:0;background:var(--blush);aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer}.gal img{width:100%;height:100%;object-fit:cover;display:block}
 .galBar{position:sticky;bottom:0;padding:14px 0 10px;background:linear-gradient(transparent,var(--bg) 35%);margin-top:8px}
@@ -137,7 +140,7 @@ function lerLocal(){
   ocup=(S.ags||[]).filter(a=>!['cancelado','faltou'].includes(a.status)).map(a=>({profId:a.profId,data:a.data,hora:a.hora,dur:a.dur}));
   gal=S.galeria||[];
   peds={};(S.pedidos||[]).forEach(p=>{if(me.pedidos.includes(p.id))peds[p.id]=p});
-  (S.pedidos||[]).filter(p=>p.status==='pendente'||(p.status==='sugerido')).forEach(p=>{const d=p.status==='sugerido'&&p.sugestao?{...p,...p.sugestao}:p;ocup.push({profId:d.profId,data:d.data,hora:d.hora,dur:p.dur})});
+  (S.pedidos||[]).filter(p=>p.status==='pendente'||(p.status==='sugerido')).forEach(p=>{const d=p.status==='sugerido'&&p.sugestao?{...p,...p.sugestao}:p;itensP(p).forEach(it=>ocup.push({profId:it.profId===p.profId?d.profId:it.profId,data:d.data,hora:toH(toMin(d.hora)+(+it.ini||0)),dur:it.dur}))});
 }
 function gravarPedido(p){
   if(fb)return fb.collection('pedidos').doc(p.id).set(JSON.parse(JSON.stringify(p))).then(()=>{peds[p.id]=p;desenha();
@@ -200,11 +203,21 @@ let tela='inicio',bk={},buscaS='';
 const sv=id=>(info&&info.servicos||[]).find(s=>s.id===id);
 const pr=id=>(info&&info.profs||[]).find(p=>p.id===id);
 const livre=(profId,data,m,dur)=>!ocup.some(o=>o.profId===profId&&o.data===data&&toMin(o.hora)<m+dur&&m<toMin(o.hora)+(+o.dur||30));
+/* vários serviços num pedido: um depois do outro, cada um na agenda da profissional certa */
+const itensP=p=>Array.isArray(p.itens)&&p.itens.length?p.itens:[{servicoId:p.servicoId,servico:p.servico,profId:p.profId,ini:0,dur:+p.dur||30,valor:+p.valor||0}];
+const selS=()=>(bk.svs||[]).map(sv).filter(Boolean);
+const durTx=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad2(m%60):'');
+const totS=()=>{const L=selS();return{n:L.length,dur:L.reduce((t,x)=>t+(+x.dur||30),0),val:L.reduce((t,x)=>t+(+x.preco||0),0)}};
+const quemQuer=id=>(selS().length>1?(bk.pfs||{})[id]:bk.profId)||'qualquer';
 function horarios(data){
-  const s=sv(bk.servicoId);if(!s)return[];const dur=+s.dur||30,ex=(info.diasEsp||{})[data]||{},red=ex.status==='reduzido',ab=(red?+ex.abre:+info.abre||8)*60,fe=(red?+ex.fecha:+info.fecha||20)*60;
-  const lista=bk.profId==='qualquer'?info.profs:[pr(bk.profId)].filter(Boolean);
+  const L=selS();if(!L.length)return[];
+  const tot=totS().dur,ex=(info.diasEsp||{})[data]||{},red=ex.status==='reduzido',ab=(red?+ex.abre:+info.abre||8)*60,fe=(red?+ex.fecha:+info.fecha||20)*60;
   let min=ab;if(data===hoje()){const n=new Date();min=Math.max(ab,Math.ceil((n.getHours()*60+n.getMinutes()+30)/30)*30)}
-  const out=[];for(let m=min;m+dur<=fe;m+=30){const p=lista.find(x=>livre(x.id,data,m,dur));if(p)out.push({m,profId:p.id})}
+  const out=[];
+  for(let m=min;m+tot<=fe;m+=30){let t=m,ok=true;const as=[];
+    for(const x of L){const q=quemQuer(x.id),lista=q==='qualquer'?info.profs:[pr(q)].filter(Boolean),d=+x.dur||30,p=lista.find(y=>livre(y.id,data,t,d));
+      if(!p){ok=false;break}as.push(p.id);t+=d}
+    if(ok)out.push({m,as})}
   return out;
 }
 function proxDias(){const out=[],d=new Date();for(let i=0;out.length<21&&i<60;i++){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);if((info.dias||[1,2,3,4,5,6]).includes(x.getDay())&&((info.diasEsp||{})[dstr(x)]||{}).status!=='fechado')out.push(dstr(x))}return out}
@@ -249,15 +262,23 @@ function cardPed(p){
   if(p.status==='pendente')extra=`<div class="small muted">${p.sugestaoAceita?'Você aceitou o horário sugerido. ':''}O salão vai confirmar em breve.</div><button class="btn ghost" data-canc="${esc(p.id)}" style="min-height:44px;font-size:15px">Cancelar pedido</button>`;
   if(p.status==='aceito')extra=`<div class="small">Te esperamos! Se precisar desmarcar, fale com o salão.</div>${mapaBtn()}${waSalao(`Olá! Sobre meu horário de ${p.servico} em ${fmtD(p.data)} às ${p.hora}.`)}`;
   if(['recusado','cancelado_salao'].includes(p.status))extra=`${p.motivo?`<div class="small">Motivo: ${esc(p.motivo)}</div>`:''}<button class="btn ghost" data-ir="servico" style="min-height:44px;font-size:15px">Escolher outro horário</button>`;
-  return`<div class="ped" style="--c:${s[1]}"><span class="st">${esc(s[0])}</span><div class="q">${esc(fmtD(p.data))} às ${esc(p.hora)}</div><div>${esc(p.servico)} com ${esc(P.nome||'')} · ${brl(p.valor)}</div>${extra}</div>`;
+  return`<div class="ped" style="--c:${s[1]}"><span class="st">${esc(s[0])}</span><div class="q">${esc(fmtD(p.data))} às ${esc(p.hora)}</div>${p.itens&&p.itens.length>1?`<div class="itens">${p.itens.map(it=>`<div><b>${esc(toH(toMin(p.hora)+(+it.ini||0)))}</b> ${esc(it.servico)} <span class="muted">com ${esc((pr(it.profId)||{}).nome||'')}</span></div>`).join('')}</div><div class="small muted">Total ${brl(p.valor)} · ${esc(durTx(+p.dur||0))}</div>`:`<div>${esc(p.servico)} com ${esc(P.nome||'')} · ${brl(p.valor)}</div>`}${extra}</div>`;
 }
 function tServico(T){
-  const q=norm(buscaS),L=info.servicos.filter(s=>!q||norm(s.nome).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
-  T.innerHTML=`<h2 class="sub">Qual serviço?</h2><input id="bS" placeholder="Buscar: corte, unha, escova…" value="${esc(buscaS)}" style="margin-bottom:12px">
-  <div id="lS">${L.map(s=>`<button class="opt ${bk.servicoId===s.id?'on':''}" data-sv="${esc(s.id)}"><span class="g"><b>${esc(s.nome)}</b><span class="small muted">${esc(s.dur)} min</span></span><b>${brl(s.preco)}</b></button>`).join('')||'<p class="muted">Nenhum serviço encontrado.</p>'}</div>`;
+  const q=norm(buscaS),L=info.servicos.filter(s=>!q||norm(s.nome).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome)),sel=bk.svs||[],t=totS();
+  T.innerHTML=`<h2 class="sub">Quais serviços?</h2><p class="small muted" style="margin:-6px 0 12px">Pode escolher mais de um: marcamos tudo no mesmo dia, um depois do outro.</p>
+  <input id="bS" placeholder="Buscar: corte, unha, escova…" value="${esc(buscaS)}" style="margin-bottom:12px">
+  <div id="lS">${L.map(s=>{const i=sel.indexOf(s.id);return`<button class="opt ${i>=0?'on':''}" data-sv="${esc(s.id)}"><span class="ck">${i>=0?i+1:''}</span><span class="g"><b>${esc(s.nome)}</b><span class="small muted">${esc(durTx(+s.dur||30))}</span></span><b>${brl(s.preco)}</b></button>`}).join('')||'<p class="muted">Nenhum serviço encontrado.</p>'}</div>
+  ${t.n?`<div class="galBar"><button class="btn big" id="svOk">Continuar · ${t.n>1?t.n+' serviços · ':''}${esc(durTx(t.dur))} · ${brl(t.val)}</button></div>`:''}`;
   const b=$('#bS');b.oninput=()=>{buscaS=b.value;const p=b.selectionStart;tServico(T);const n=$('#bS');n.focus();n.setSelectionRange(p,p)};
 }
 function tProf(T){
+  const L=selS();
+  if(L.length>1){bk.pfs=bk.pfs||{};
+    T.innerHTML=`<h2 class="sub">Com quem?</h2><p class="small muted" style="margin:-6px 0 12px">Escolha quem faz cada serviço. Se tanto faz, deixe em “Qualquer”.</p>
+    ${L.map((x,i)=>{const q=bk.pfs[x.id]||'qualquer';return`<div class="resumo"><b>${i+1}. ${esc(x.nome)}</b> <span class="small muted">${esc(durTx(+x.dur||30))}</span>
+      <div class="chips" style="margin-top:8px;flex-wrap:wrap"><button class="chip ${q==='qualquer'?'on':''}" data-pfs="${esc(x.id)}" data-q="qualquer">✦ Qualquer</button>${info.profs.map(p=>`<button class="chip ${q===p.id?'on':''}" data-pfs="${esc(x.id)}" data-q="${esc(p.id)}"><span class="av mini" style="background:${esc(p.cor)}">${esc((p.nome||'?')[0])}</span>${esc(p.nome)}</button>`).join('')}</div></div>`}).join('')}
+    <div class="galBar"><button class="btn big" id="pfOk">Ver horários</button></div>`;return}
   T.innerHTML=`<h2 class="sub">Com quem?</h2>
   <button class="opt ${bk.profId==='qualquer'?'on':''}" data-pf="qualquer"><span class="av" style="background:var(--rose)">✦</span><span class="g"><b>Qualquer profissional</b><span class="small muted">Mostra mais horários</span></span></button>
   ${info.profs.map(p=>`<button class="opt ${bk.profId===p.id?'on':''}" data-pf="${esc(p.id)}"><span class="av" style="background:${esc(p.cor)}">${esc((p.nome||'?')[0])}</span><span class="g"><b>${esc(p.nome)}</b><span class="small muted">${esc(p.func||'')}</span></span></button>`).join('')}`;
@@ -267,11 +288,12 @@ function tHora(T){
   const hs=bk.data?horarios(bk.data):[];
   T.innerHTML=`<h2 class="sub">Que dia e horário?</h2>
   <div class="dias">${ds.map(d=>{const x=pdate(d);return`<button class="dia ${d===bk.data?'on':''}" data-dia="${d}"><span>${DC[x.getDay()]}</span><b>${x.getDate()}</b><span>${MESES[x.getMonth()]}</span></button>`}).join('')}</div>
-  ${hs.length?`<div class="horas">${hs.map(h=>`<button class="hr ${bk.hora===toH(h.m)?'on':''}" data-hr="${toH(h.m)}" data-p="${esc(h.profId)}">${toH(h.m)}</button>`).join('')}</div>`:'<p class="muted">Sem horários livres nesse dia. Escolha outro dia.</p>'}`;
+  ${hs.length?`<div class="horas">${hs.map(h=>`<button class="hr ${bk.hora===toH(h.m)?'on':''}" data-hr="${toH(h.m)}" data-p="${esc(h.as.join(','))}">${toH(h.m)}</button>`).join('')}</div>`:'<p class="muted">Sem horários livres nesse dia. Escolha outro dia.</p>'}`;
 }
 function tDados(T){
-  const s=sv(bk.servicoId)||{},p=pr(bk.profReal)||{};
-  T.innerHTML=`<div class="resumo"><div class="q">${esc(fmtD(bk.data))} às ${esc(bk.hora)}</div><div>${esc(s.nome)} com ${esc(p.nome||'')}</div><div class="small muted">${brl(s.preco)} · ${esc(s.dur)} min</div></div>
+  const L=selS(),as=bk.as||[],tt=totS();let m=toMin(bk.hora);
+  const lin=L.map((x,i)=>{const h=toH(m);m+=+x.dur||30;return`<div><b>${esc(h)}</b> ${esc(x.nome)} <span class="muted">com ${esc((pr(as[i])||{}).nome||'')}</span></div>`}).join('');
+  T.innerHTML=`<div class="resumo"><div class="q">${esc(fmtD(bk.data))} às ${esc(bk.hora)}</div>${L.length>1?`<div class="itens">${lin}</div>`:`<div>${esc((L[0]||{}).nome)} com ${esc((pr(as[0])||{}).nome||'')}</div>`}<div class="small muted">${L.length>1?'Total ':''}${brl(tt.val)} · ${esc(durTx(tt.dur))}${L.length>1?' · termina às '+esc(toH(toMin(bk.hora)+tt.dur)):''}</div></div>
   <form id="fD"><label class="l">Seu nome<input id="dN" value="${esc(me.nome)}" autocomplete="name" required></label>
   <label class="l">Seu celular / WhatsApp<input id="dT" type="tel" inputmode="numeric" maxlength="15" placeholder="(51) 99999-9999" value="${esc(maskTel(me.tel))}" required></label>
   <label class="l">Observação <span class="small muted">(opcional)</span><input id="dO" placeholder="Ex.: cabelo comprido, alergia…"></label>
@@ -316,15 +338,18 @@ document.addEventListener('click',e=>{
   if(c('[data-lbx]')||e.target.id==='lb'){fechaFoto();return}
   if(b=c('[data-gf]')){const f=gal.find(x=>x.id===b.dataset.gf);if(f)verFoto(f);return}
   if(b=c('[data-quero]')){const f=gal.find(x=>x.id===b.dataset.quero);fechaFoto();if(!f)return;bk={profId:pr(f.profId)?f.profId:'qualquer'};
-    if(sv(f.servicoId)){bk.servicoId=f.servicoId;tela='hora'}else tela='servico';desenha();scrollTo(0,0);return}
+    if(sv(f.servicoId)){bk.svs=[f.servicoId];tela='hora'}else tela='servico';desenha();scrollTo(0,0);return}
   if(b=c('[data-gp]')){galP=b.dataset.gp;galS='';desenha();return}
   if(b=c('[data-gs]')){galS=b.dataset.gs;desenha();return}
   if(b=c('[data-agp]')){bk={};buscaS='';if(b.dataset.agp)bk.profId=b.dataset.agp;tela='servico';desenha();scrollTo(0,0);return}
   if(b=c('[data-ir]')){tela=b.dataset.ir;if(tela==='galeria'){galP='';galS=''}if(tela==='servico'){bk={};buscaS=''}desenha();scrollTo(0,0)}
-  else if(b=c('[data-sv]')){bk.servicoId=b.dataset.sv;bk.hora='';tela='prof';desenha();scrollTo(0,0)}
+  else if(b=c('[data-sv]')){const id=b.dataset.sv,a=bk.svs=bk.svs||[],i=a.indexOf(id);if(i>=0)a.splice(i,1);else if(a.length<6)a.push(id);else toast('Máximo de 6 serviços por vez');bk.hora='';desenha()}
+  else if(c('#svOk')){if(!selS().length)return;if(selS().length>1&&bk.profId&&bk.profId!=='qualquer'){bk.pfs=bk.pfs||{};selS().forEach(x=>{if(!bk.pfs[x.id])bk.pfs[x.id]=bk.profId})}tela='prof';desenha();scrollTo(0,0)}
+  else if(b=c('[data-pfs]')){bk.pfs=bk.pfs||{};bk.pfs[b.dataset.pfs]=b.dataset.q;bk.hora='';desenha()}
+  else if(c('#pfOk')){tela='hora';bk.hora='';desenha();scrollTo(0,0)}
   else if(b=c('[data-pf]')){bk.profId=b.dataset.pf;bk.hora='';tela='hora';desenha();scrollTo(0,0)}
   else if(b=c('[data-dia]')){bk.data=b.dataset.dia;bk.hora='';desenha();b=document.querySelector('.dia.on');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
-  else if(b=c('[data-hr]')){bk.hora=b.dataset.hr;bk.profReal=b.dataset.p;tela='dados';desenha();scrollTo(0,0)}
+  else if(b=c('[data-hr]')){bk.hora=b.dataset.hr;bk.as=b.dataset.p.split(',');bk.profReal=bk.as[0];tela='dados';desenha();scrollTo(0,0)}
   else if(c('#voltar')){tela={servico:'inicio',prof:'servico',hora:'prof',dados:'hora',galeria:'inicio'}[tela]||'inicio';desenha()}
   else if(b=c('[data-sim]')){const p=peds[b.dataset.sim];if(p&&p.sugestao){gravarPedido({...p,data:p.sugestao.data,hora:p.sugestao.hora,profId:p.sugestao.profId,status:'pendente',sugestaoAceita:true,sugestao:null}).then(()=>toast('Pronto! O salão vai confirmar'),()=>toast('Não foi possível responder agora'))}}
   else if(b=c('[data-nao]')){const p=peds[b.dataset.nao];if(p){gravarPedido({...p,status:'cancelado',motivo:'Cliente não pôde no horário sugerido'}).then(()=>toast('Tudo bem, você pode pedir outro horário'),()=>toast('Não foi possível responder agora'))}}
@@ -336,14 +361,17 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='fCod'){me.salao=norm($('#cod').value).replace(/\s+/g,'-');guardar();tela='inicio';conectar()}
   if(e.target.id==='fD'){
-    const s=sv(bk.servicoId);if(!s)return;
-    if(!livre(bk.profReal,bk.data,toMin(bk.hora),+s.dur||30)){toast('Esse horário acabou de ser ocupado. Escolha outro.');tela='hora';bk.hora='';desenha();return}
+    const L=selS(),as=bk.as||[];if(!L.length||as.length!==L.length)return;
+    const h0=toMin(bk.hora);let t=h0;
+    const itens=L.map((x,k)=>{const it={servicoId:x.id,servico:x.nome,profId:as[k],ini:t-h0,dur:+x.dur||30,valor:+x.preco||0};t+=it.dur;return it});
+    if(itens.some(it=>!livre(it.profId,bk.data,h0+it.ini,it.dur))){toast('Esse horário acabou de ser ocupado. Escolha outro.');tela='hora';bk.hora='';desenha();return}
     me.nome=$('#dN').value.trim();me.tel=$('#dT').value.replace(/\D/g,'');
-    const p={id:uid(),cliente:me.nome.slice(0,80),tel:me.tel,servicoId:s.id,servico:s.nome,profId:bk.profReal,data:bk.data,hora:bk.hora,dur:+s.dur||30,valor:+s.preco||0,status:'pendente',criado:Date.now(),obs:$('#dO').value.trim().slice(0,300)};
+    const p={id:uid(),cliente:me.nome.slice(0,80),tel:me.tel,servicoId:itens[0].servicoId,servico:itens.map(x=>x.servico).join(' + ').slice(0,200),profId:itens[0].profId,data:bk.data,hora:bk.hora,dur:t-h0,valor:itens.reduce((v,x)=>v+x.valor,0),status:'pendente',criado:Date.now(),obs:$('#dO').value.trim().slice(0,300)};
+    if(itens.length>1)p.itens=itens;
     if(fb)p.clienteUid=me.uid;
     const bt=$('#fD .btn');bt.disabled=true;bt.textContent='Enviando…';
     gravarPedido(p).then(()=>{
-      me.pedidos.push(p.id);guardar();bk.servicoNome=s.nome;
+      me.pedidos.push(p.id);guardar();bk.servicoNome=p.servico;
       if(fb)subs.push(fb.collection('pedidos').doc(p.id).onSnapshot(d=>{if(d.exists){peds[p.id]=d.data();desenha()}},()=>{}));
       tela='ok';desenha();scrollTo(0,0);
     }).catch(err=>{bt.disabled=false;bt.textContent='Enviar pedido';

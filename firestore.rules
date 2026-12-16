@@ -83,7 +83,8 @@ service cloud.firestore {
           && request.resource.data.id == id
           && request.resource.data.clienteUid == request.auth.uid
           && request.resource.data.status == 'pendente'
-          && request.resource.data.keys().hasOnly(['id','cliente','tel','servicoId','servico','profId','data','hora','dur','valor','status','criado','obs','clienteUid'])
+          && request.resource.data.keys().hasOnly(['id','cliente','tel','servicoId','servico','profId','data','hora','dur','valor','status','criado','obs','clienteUid','itens'])
+          && (!('itens' in request.resource.data) || (request.resource.data.itens is list && request.resource.data.itens.size() <= 6))
           && request.resource.data.cliente is string && request.resource.data.cliente.size() > 0 && request.resource.data.cliente.size() <= 80
           && request.resource.data.tel is string && request.resource.data.tel.size() <= 13
           && request.resource.data.obs is string && request.resource.data.obs.size() <= 300;

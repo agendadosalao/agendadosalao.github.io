@@ -182,6 +182,8 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
 .li a,.wa{color:var(--ok);font-weight:700;text-decoration:none}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:16px}
 .gal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.gal button{padding:0;border:0;background:var(--blush);aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer}.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.itens{display:grid;gap:3px;margin:4px 0}.itens .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.combo{color:var(--berry,#7a1f4a);font-weight:600}
 .pushC{border:2px solid var(--rose);background:var(--blush,#fff0f5);margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 .kpi b{display:block;font-family:"Playfair Display",Georgia,serif;font-size:30px;line-height:1.1}
@@ -584,7 +586,7 @@ function vMural(){
   ${lembCard()}
   ${exTag()}
   <h3 style="font-size:20px;margin-bottom:8px">${isG()?'Próximos atendimentos hoje':'Seus próximos atendimentos'} <span class="small muted" style="font-family:'DM Sans',sans-serif;font-weight:400">· segure para concluir</span></h3>
-  <div class="hoje">${prox.length?prox.map(a=>{const p=prof(a.profId)||{};return`<div class="it" style="--c:${esc(p.cor)}" data-ag="${esc(a.id)}"><b>${esc(a.hora)}</b> · ${esc(p.nome)}<div>${esc(a.cliente)}</div><div class="small muted">${esc(a.servico)} · ${STATUS[a.status]}${a.pago?' · Pago':''}</div></div>`}).join(''):'<div class="muted">Nada pendente hoje.</div>'}</div>
+  <div class="hoje">${prox.length?prox.map(a=>{const p=prof(a.profId)||{};return`<div class="it" style="--c:${esc(p.cor)}" data-ag="${esc(a.id)}"><b>${esc(a.hora)}</b> · ${esc(p.nome)}<div>${esc(a.cliente)}</div>${a.combo?`<div class="small combo">🧾 ${esc(a.combo)}</div>`:''}<div class="small muted">${esc(a.servico)} · ${STATUS[a.status]}${a.pago?' · Pago':''}</div></div>`}).join(''):'<div class="muted">Nada pendente hoje.</div>'}</div>
   <form class="compose card" id="fAv">
     <textarea id="avTx" placeholder="Escreva um aviso ou recado para a equipe…" required></textarea>
     <div class="row">
@@ -604,7 +606,7 @@ function vMural(){
     </div>`}).join('')}${urgLido.map(cardUrg).join('')}</div>`;
 }
 /* ---------- lembrete do dia anterior ---------- */
-const lembAgs=()=>{const am=addDays(hoje(),1);return S.ags.filter(a=>a.data===am&&['agendado','confirmado'].includes(a.status)&&String(a.tel||'').replace(/\D/g,'').length>=10&&(isG()||a.profId===ME.id)).sort((a,b)=>toMin(a.hora)-toMin(b.hora))};
+const lembAgs=()=>{const am=addDays(hoje(),1),g=new Set();return S.ags.filter(a=>a.data===am&&['agendado','confirmado'].includes(a.status)&&String(a.tel||'').replace(/\D/g,'').length>=10&&(isG()||a.profId===ME.id)).sort((a,b)=>toMin(a.hora)-toMin(b.hora)).filter(a=>!a.grupo||(!g.has(a.grupo)&&g.add(a.grupo)))};
 function lembCard(){const l=lembAgs();if(!l.length)return'';const f=l.filter(a=>!a.lembrado).length;
   return`<div class="card lemb" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><b>🔔 Lembrar clientes de amanhã</b><span class="small muted">${f?f+' falta'+(f>1?'m':''):'✓ todas lembradas'}</span></div>
   ${l.map(a=>{const p=prof(a.profId)||{};return`<div class="li"><span class="av" style="background:${esc(p.cor||'var(--rose)')}">${esc((a.cliente||'?')[0])}</span><div class="g"><b>${esc(a.hora)} · ${esc(a.cliente)}</b><div class="small muted">${esc(a.servico)} · ${esc(p.nome||'')}</div></div>${a.lembrado?'<span class="small" style="color:#2fb08a;font-weight:700">✓ Lembrada</span>':`<button class="btn" data-lemb="${esc(a.id)}">Lembrar</button>`}</div>`}).join('')}</div>`}
@@ -613,7 +615,7 @@ function lembrar(a){
   <div class="small muted" style="margin-bottom:6px">Mensagem que vai para a cliente:</div><div class="card small" style="margin-bottom:14px;white-space:pre-wrap">${esc(waMsg(a,'lembrete'))}</div>
   ${waBtn(a,'lembrete','Enviar lembrete no WhatsApp')}
   <button class="btn ghost" id="lembJa" style="width:100%;margin-top:10px">Já lembrei de outro jeito</button>`,()=>{
-    const marca=()=>{const o=S.ags.find(x=>x.id===a.id);if(o&&!o.lembrado)save('ags',{...o,lembrado:true})};
+    const marca=()=>{S.ags.filter(x=>x.id===a.id||(a.grupo&&x.grupo===a.grupo&&x.data===a.data)).forEach(o=>{if(!o.lembrado)save('ags',{...o,lembrado:true})})};
     $('#mBody .wabtn').addEventListener('click',()=>setTimeout(()=>{closeM();marca()},300));
     $('#lembJa').onclick=()=>{closeM();marca();toast('Marcada como lembrada')}});
 }
@@ -710,7 +712,7 @@ function agForm(a){
 const mapsLink=e=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e);
 const comoChegar=()=>S.config.endereco?`\n\n📍 ${S.config.nome} — ${S.config.endereco}\nComo chegar: ${mapsLink(S.config.nome+', '+S.config.endereco)}`:'';
 function waMsg(a,tipo){return waMsg0(a,tipo)+comoChegar()}
-function waMsg0(a,tipo){const p=prof(a.profId)||{},nm=(a.cliente||'').split(' ')[0],q=`${fmtD(a.data)} às ${a.hora}`,s=`${a.servico} com ${p.nome||''}`;
+function waMsg0(a,tipo){const p=prof(a.profId)||{},nm=(a.cliente||'').split(' ')[0],q=`${fmtD(a.data)} às ${a.hora}`,s=a.combo?a.combo:`${a.servico} com ${p.nome||''}`;
   if(tipo==='remarcado')return`Olá ${nm}! Seu horário no ${S.config.nome} foi remarcado para ${q} — ${s}. Qualquer dúvida é só chamar 💖`;
   if(tipo==='sugestao')return`Olá ${nm}! Recebemos seu pedido no ${S.config.nome}. Aquele horário não vai dar, mas podemos ${q} — ${s}. Pode aceitar pelo app ou responder aqui 💖`;
   if(tipo==='lembrete'){const dd=a.data===addDays(hoje(),1)?'amanhã, '+fmtD(a.data):fmtD(a.data);return`Olá ${nm}! Passando para lembrar do seu horário no ${S.config.nome}: ${dd} às ${a.hora} — ${s}. Te esperamos! Se não puder vir, é só avisar por aqui 💖`}
@@ -724,10 +726,11 @@ function avisar(a,titulo,tipo){
   ${waBtn(a,tipo,'Avisar a cliente no WhatsApp')}
   <button class="btn ghost" data-close style="width:100%;margin-top:10px">Agora não</button>`,()=>{$('#mBody .wabtn').addEventListener('click',()=>setTimeout(closeM,300))});
 }
+const doPacote=a=>a.grupo?S.ags.filter(x=>x.grupo===a.grupo&&x.id!==a.id&&!['cancelado','faltou','concluido'].includes(x.status)):[];
 const MOTIVOS=['Cliente desistiu','Cliente não pode vir','Imprevisto do salão','Profissional indisponível','Marcado errado','Outro'];
 function acoes(a){
   const p=prof(a.profId)||{};
-  modal(a.cliente,`<p class="muted" style="margin:-6px 0 14px">${esc(a.servico)} · ${esc(p.nome||'')} · ${esc(fmtD(a.data))} às ${esc(a.hora)} · ${brl(a.valor)}${a.pago?' · já pago ('+esc(a.forma)+')':''}</p>
+  modal(a.cliente,`<p class="muted" style="margin:-6px 0 14px">${esc(a.servico)} · ${esc(p.nome||'')} · ${esc(fmtD(a.data))} às ${esc(a.hora)} · ${brl(a.valor)}${a.pago?' · já pago ('+esc(a.forma)+')':''}</p>${a.combo?`<p class="small combo" style="margin:-6px 0 14px">🧾 Pacote: ${esc(a.combo)}</p>`:''}
   <div class="acs"><button class="ac ok" data-ac="ok"><b>✓</b> Concluído</button><button class="ac rem" data-ac="rem"><b>↻</b> Remarcar</button><button class="ac can" data-ac="can"><b>✕</b> Cancelado</button></div>
   ${a.tel?`<div style="margin-top:12px">${waBtn(a,a.status==='confirmado'?'aviso':'confirmar','Avisar a cliente no WhatsApp')}</div>`:''}
   <button class="btn ghost" data-ac="abrir" style="width:100%;margin-top:12px">Abrir detalhes</button>`,()=>{
@@ -754,13 +757,28 @@ function remarcar(a){
   modal('Remarcar',`<p class="muted" style="margin:-6px 0 12px">${esc(a.cliente)} · ${esc(a.servico)} · estava ${esc(fmtD(a.data))} às ${esc(a.hora)}</p>
   <form id="fRm" class="f2"><label class="l">Novo dia<input type="date" id="rDt" value="${esc(a.data)}" required></label><label class="l">Novo horário<input type="time" id="rHr" step="900" value="${esc(a.hora)}" required></label>
   <label class="l" style="grid-column:1/-1">Profissional<select id="rPr">${S.profs.map(x=>`<option value="${esc(x.id)}" ${x.id===a.profId?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
+  ${doPacote(a).length?`<label style="grid-column:1/-1;display:flex;gap:10px;align-items:center;background:var(--blush,#fff0f5);padding:10px;border-radius:12px"><input type="checkbox" id="rTodos" checked style="width:22px;height:22px"> Mover junto os outros ${doPacote(a).length} serviço${doPacote(a).length>1?'s':''} dela nesse dia (${esc(doPacote(a).map(x=>x.servico).join(', '))})</label>`:''}
   <div class="row" style="grid-column:1/-1"><button class="btn">Remarcar</button><button type="button" class="btn ghost" data-close>Voltar</button></div></form>`,()=>{
     $('#fRm').onsubmit=e=>{e.preventDefault();
       const o={...a,data:$('#rDt').value,hora:$('#rHr').value,profId:$('#rPr').value,status:'agendado',lembrado:false,remarcadoDe:`${a.data} ${a.hora}`};
       if(o.data===a.data&&o.hora===a.hora&&o.profId===a.profId){toast('Escolha outro dia ou horário');return}
       const conf=S.ags.find(x=>x.id!==o.id&&x.profId===o.profId&&x.data===o.data&&!['cancelado','faltou'].includes(x.status)&&toMin(x.hora)<toMin(o.hora)+(+o.dur||30)&&toMin(o.hora)<toMin(x.hora)+(+x.dur||30));
-      const fim=()=>{save('ags',o);const pd=a.pedidoId&&S.pedidos.find(x=>x.id===a.pedidoId);if(pd)save('pedidos',{...pd,data:o.data,hora:o.hora,profId:o.profId,remarcado:true});closeM();avisar(o,'Remarcado!','remarcado')};
-      if(conf)confirma(`${(prof(o.profId)||{}).nome} já tem ${conf.cliente} às ${conf.hora} nesse dia. Remarcar mesmo assim?`,fim);else fim();
+      const outros=$('#rTodos')&&$('#rTodos').checked?doPacote(a):[],dl=toMin(o.hora)-toMin(a.hora);
+      const movidos=outros.map(x=>({...x,data:o.data,hora:toH(Math.max(0,toMin(x.hora)+dl)),status:'agendado',lembrado:false,remarcadoDe:`${x.data} ${x.hora}`}));
+      const ign=new Set([o.id,...movidos.map(m=>m.id)]),bate=x=>S.ags.find(y=>!ign.has(y.id)&&y.profId===x.profId&&y.data===x.data&&!['cancelado','faltou'].includes(y.status)&&toMin(y.hora)<toMin(x.hora)+(+x.dur||30)&&toMin(x.hora)<toMin(y.hora)+(+y.dur||30));
+      const conf2=movidos.length?[o,...movidos].map(bate).find(Boolean):null;
+      const fim=()=>{
+        const pd=a.pedidoId&&S.pedidos.find(x=>x.id===a.pedidoId);
+        if(a.grupo){const todos=[o,...movidos,...S.ags.filter(x=>x.grupo===a.grupo&&x.id!==o.id&&!movidos.some(m=>m.id===x.id)&&!['cancelado','faltou'].includes(x.status))].sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora));
+          const combo=todos.filter(x=>x.data===o.data).map(x=>`${x.hora} ${x.servico} (${(prof(x.profId)||{}).nome||'?'})`).join(' + ');
+          [o,...movidos].forEach(x=>{x.combo=combo});o.combo=combo;
+          [o,...movidos].forEach(x=>save('ags',x));
+          if(pd&&(movidos.length||!doPacote(a).length)){const ini=todos.filter(x=>x.data===o.data)[0]||o,it=itensPed(pd).map((t,k)=>{const ag=todos.find(x=>x.item===k);return ag?{...t,profId:ag.profId,ini:toMin(ag.hora)-toMin(ini.hora)}:t});
+            save('pedidos',{...pd,data:ini.data,hora:ini.hora,profId:ini.profId,itens:it,remarcado:true})}
+        }else{save('ags',o);if(pd)save('pedidos',{...pd,data:o.data,hora:o.hora,profId:o.profId,remarcado:true})}
+        closeM();avisar(o,'Remarcado!','remarcado')};
+      const cc=movidos.length?conf2:conf;
+      if(cc)confirma(`${(prof(cc.profId)||{}).nome} já tem ${cc.cliente} às ${cc.hora} nesse dia. Remarcar mesmo assim?`,fim);else fim();
     };
   });
 }
@@ -770,15 +788,17 @@ function cancelar(a){
   modal('Cancelar atendimento',`<p class="muted" style="margin:-6px 0 12px">${esc(a.cliente)} · ${esc(a.servico)} · ${esc(fmtD(a.data))} às ${esc(a.hora)}</p>
   <div class="small muted">Qual o motivo?</div><div class="stb" id="mot">${MOTIVOS.map(m=>`<button type="button" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
   <input id="motTx" class="hide" placeholder="Escreva o motivo" style="margin-bottom:12px">
+  ${doPacote(a).length?`<label style="display:flex;gap:10px;align-items:center;background:var(--blush,#fff0f5);padding:10px;border-radius:12px;margin-bottom:12px"><input type="checkbox" id="canTodos" checked style="width:22px;height:22px"> Cancelar também os outros serviços dela (${esc(doPacote(a).map(x=>x.servico).join(', '))})</label>`:''}
   <div class="row"><button class="btn red" id="canOk">Confirmar cancelamento</button><button class="btn ghost" data-close>Voltar</button></div>`,()=>{
     $('#mot').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;mot=b.dataset.m;[...$('#mot').children].forEach(x=>x.classList.toggle('on',x===b));$('#motTx').classList.toggle('hide',mot!=='Outro');if(mot==='Outro')$('#motTx').focus()};
     $('#canOk').onclick=()=>{
       const motivo=mot==='Outro'?$('#motTx').value.trim():mot;
       if(!motivo){toast(mot==='Outro'?'Escreva o motivo':'Escolha o motivo');return}
       const p=prof(a.profId)||{};
-      save('ags',{...a,status:'cancelado',motivo});
-      const pd=a.pedidoId&&S.pedidos.find(x=>x.id===a.pedidoId);if(pd)save('pedidos',{...pd,status:'cancelado_salao',motivo,respondido:Date.now()});
-      save('avisos',{id:uid(),texto:`${a.cliente} cancelou ${a.servico} com ${p.nome||''} — ${fmtD(a.data)} às ${a.hora}.\nMotivo: ${motivo}`,autor:meNome(),cor:5,tipo:'Cancelamento',fixo:false,ts:Date.now(),vistos:[]});
+      const juntos=$('#canTodos')&&$('#canTodos').checked?doPacote(a):[],resta=doPacote(a).length-juntos.length;
+      [a,...juntos].forEach(x=>save('ags',{...x,status:'cancelado',motivo}));
+      const pd=a.pedidoId&&S.pedidos.find(x=>x.id===a.pedidoId);if(pd&&!resta)save('pedidos',{...pd,status:'cancelado_salao',motivo,respondido:Date.now()});
+      save('avisos',{id:uid(),texto:`${a.cliente} cancelou ${juntos.length?[a,...juntos].map(x=>x.servico).join(' + '):a.servico} com ${p.nome||''} — ${fmtD(a.data)} às ${a.hora}.\nMotivo: ${motivo}`,autor:meNome(),cor:5,tipo:'Cancelamento',fixo:false,ts:Date.now(),vistos:[]});
       closeM();toast('Cancelado e avisado no mural');
     };
   });
@@ -796,6 +816,11 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-ag]'))e.p
 const linkCliente=()=>{try{return (location.hostname==='agendadosalao.github.io'||location.hostname.endsWith('.web.app')?location.origin+'/'+encodeURIComponent(SID):new URL('cliente.html?s='+encodeURIComponent(SID),location.href).href)}catch(e){return'cliente.html?s='+SID}};
 const ocupado=(profId,data,hora,dur,ign)=>S.ags.find(x=>x.id!==ign&&x.profId===profId&&x.data===data&&!['cancelado','faltou'].includes(x.status)&&toMin(x.hora)<toMin(hora)+(+dur||30)&&toMin(hora)<toMin(x.hora)+(+x.dur||30));
 const PST={pendente:['Aguardando','var(--gold)'],aceito:['Aceito','#2f8a5b'],recusado:['Recusado','var(--bad)'],sugerido:['Sugestão enviada','#9b6fe0'],cancelado:['Cancelado pela cliente','var(--mute)'],cancelado_salao:['Cancelado pelo salão','var(--bad)']};
+/* pedido com vários serviços: itens [{servicoId,servico,profId,ini(min depois do início),dur,valor}] */
+const itensPed=p=>Array.isArray(p.itens)&&p.itens.length?p.itens:[{servicoId:p.servicoId,servico:p.servico,profId:p.profId,ini:0,dur:+p.dur||30,valor:+p.valor||0}];
+const hItem=(h,it)=>toH(toMin(h)+(+it.ini||0));
+const comboTxt=(p,h)=>itensPed(p).map(it=>`${hItem(h||p.hora,it)} ${it.servico} (${(prof(it.profId)||{}).nome||'?'})`).join(' + ');
+const conflitosPed=(p,data,hora)=>itensPed(p).map(it=>({it,c:ocupado(it.profId,data,hItem(hora,it),it.dur)})).filter(x=>x.c);
 function vPedidos(){
   const pend=S.pedidos.filter(p=>p.status==='pendente').sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
   const outros=S.pedidos.filter(p=>p.status!=='pendente').sort((a,b)=>(b.respondido||b.criado||0)-(a.respondido||a.criado||0)).slice(0,30);
@@ -803,28 +828,29 @@ function vPedidos(){
   <div class="sec-h"><h2>Pedidos</h2><span class="muted">${pend.length} esperando resposta</span></div>
   ${S.config.aceitaPedidos===false?'<p class="card small" style="border-color:var(--bad)">O app da cliente está <b>desligado</b>. Ligue em Painel › Dados da Empresa para receber pedidos.</p>':''}
   <p class="small muted" style="margin-top:-6px">Pedidos que as clientes fazem pelo app. Aceite para entrar na agenda.</p>
-  <div class="peds">${pend.map(p=>{const pr=prof(p.profId)||{},c=ocupado(p.profId,p.data,p.hora,p.dur);return`
+  <div class="peds">${pend.map(p=>{const pr=prof(p.profId)||{},cs=conflitosPed(p,p.data,p.hora),multi=itensPed(p).length>1;return`
     <div class="ped">
       <div class="row" style="justify-content:space-between"><b style="font-size:19px">${esc(p.cliente)}</b><span class="small muted">pediu ${quando(p.criado||Date.now())}</span></div>
       ${p.sugestaoAceita?'<span class="tagok">Cliente aceitou sua sugestão</span>':''}
       <div class="quando"><span class="dot" style="background:${esc(pr.cor)}"></span>${esc(fmtD(p.data))} às <b>${esc(p.hora)}</b></div>
-      <div>${esc(p.servico)} com ${esc(pr.nome||'?')} · ${brl(p.valor)} · ${esc(p.dur)} min</div>
+      ${multi?`<div class="itens">${itensPed(p).map(it=>{const q=prof(it.profId)||{};return`<div><span class="dot" style="background:${esc(q.cor)}"></span><b>${esc(hItem(p.hora,it))}</b> ${esc(it.servico)} · ${esc(q.nome||'?')} <span class="muted small">${esc(it.dur)} min</span></div>`}).join('')}</div><div class="small"><b>${itensPed(p).length} serviços</b> · total ${brl(p.valor)} · ${esc(p.dur)} min</div>`:`<div>${esc(p.servico)} com ${esc(pr.nome||'?')} · ${brl(p.valor)} · ${esc(p.dur)} min</div>`}
       <div class="small muted">${esc(maskTel(p.tel))}${p.obs?' · “'+esc(p.obs)+'”':''}</div>
-      ${c?`<div class="small" style="color:var(--bad);font-weight:700">⚠ ${esc(pr.nome)} já tem ${esc(c.cliente)} às ${esc(c.hora)} nesse horário</div>`:''}
+      ${cs.map(({it,c})=>`<div class="small" style="color:var(--bad);font-weight:700">⚠ ${esc((prof(it.profId)||{}).nome||'')} já tem ${esc(c.cliente)} às ${esc(c.hora)} nesse horário</div>`).join('')}
       <div class="acs3"><button class="ac ok" data-pok="${esc(p.id)}">✓ Aceitar</button><button class="ac rem" data-psug="${esc(p.id)}">↻ Outro horário</button><button class="ac can" data-pno="${esc(p.id)}">✕ Recusar</button></div>
     </div>`}).join('')||'<div class="card muted">Nenhum pedido esperando. Mande o link do app para suas clientes em Painel › Dados da Empresa.</div>'}</div>
   ${outros.length?`<h3 style="font-size:20px;margin:22px 0 10px">Respondidos</h3><div class="list">${outros.map(p=>{const s=PST[p.status]||[p.status,'var(--mute)'],d=p.status==='sugerido'&&p.sugestao?p.sugestao:p;return`<div class="li"><div class="g"><b>${esc(p.cliente)}</b><div class="small muted">${esc(p.servico)} · ${esc(fmtD(d.data))} às ${esc(d.hora)}${p.motivo?' · '+esc(p.motivo):''}</div></div><span class="pst" style="background:${s[1]}">${esc(s[0])}</span></div>`}).join('')}</div>`:''}`;
 }
 function aceitarPed(p){
-  const c=ocupado(p.profId,p.data,p.hora,p.dur);
+  const cs=conflitosPed(p,p.data,p.hora),its=itensPed(p),multi=its.length>1,combo=multi?comboTxt(p):'';
   const fim=()=>{
-    const ag={id:uid(),data:p.data,hora:p.hora,dur:+p.dur||30,cliente:p.cliente,tel:p.tel,servicoId:p.servicoId,servico:p.servico,profId:p.profId,valor:+p.valor||0,valorManual:false,pago:false,status:'confirmado',forma:'',obs:p.obs||'',origem:'app',pedidoId:p.id};
-    save('ags',ag);
+    const ags=its.map((it,k)=>{const ag={id:uid(),data:p.data,hora:hItem(p.hora,it),dur:+it.dur||30,cliente:p.cliente,tel:p.tel,servicoId:it.servicoId,servico:it.servico,profId:it.profId,valor:+it.valor||0,valorManual:false,pago:false,status:'confirmado',forma:'',obs:p.obs||'',origem:'app',pedidoId:p.id};
+      if(multi){ag.grupo=p.id;ag.item=k;ag.combo=combo}return ag});
+    ags.forEach(ag=>save('ags',ag));
     if(!S.clientes.some(x=>x.nome.toLowerCase()===p.cliente.toLowerCase()))save('clientes',{id:uid(),nome:p.cliente,tel:p.tel,obs:''});
-    save('pedidos',{...p,status:'aceito',agId:ag.id,respondido:Date.now(),por:meNome()});
-    avisar(ag,'Pedido aceito!','aviso');
+    save('pedidos',{...p,status:'aceito',agId:ags[0].id,respondido:Date.now(),por:meNome()});
+    avisar(multi?{...ags[0],servico:p.servico,valor:+p.valor||0,combo}:ags[0],'Pedido aceito!','aviso');
   };
-  if(c)confirma(`${(prof(p.profId)||{}).nome} já tem ${c.cliente} às ${c.hora}. Aceitar mesmo assim?`,fim);else fim();
+  if(cs.length)confirma(cs.map(({it,c})=>`${(prof(it.profId)||{}).nome} já tem ${c.cliente} às ${c.hora}.`).join(' ')+' Aceitar mesmo assim?',fim);else fim();
 }
 function recusarPed(p){
   let mot='';const M=['Horário indisponível','Profissional de folga','Serviço indisponível','Outro'];
@@ -841,14 +867,14 @@ function recusarPed(p){
 function sugerirPed(p){
   modal('Sugerir outro horário',`<p class="muted" style="margin:-6px 0 12px">${esc(p.cliente)} pediu ${esc(p.servico)} · ${esc(fmtD(p.data))} às ${esc(p.hora)}</p>
   <form id="fSg" class="f2"><label class="l">Dia<input type="date" id="gDt" value="${esc(p.data)}" required></label><label class="l">Horário<input type="time" id="gHr" step="900" value="${esc(p.hora)}" required></label>
-  <label class="l" style="grid-column:1/-1">Profissional<select id="gPr">${S.profs.map(x=>`<option value="${esc(x.id)}" ${x.id===p.profId?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>
+  ${itensPed(p).length>1?`<p class="small" style="grid-column:1/-1;margin:0">São ${itensPed(p).length} serviços (${esc(p.dur)} min no total). Eles continuam na mesma ordem e com as mesmas profissionais, a partir do novo horário.</p><input type="hidden" id="gPr" value="${esc(p.profId)}">`:`<label class="l" style="grid-column:1/-1">Profissional<select id="gPr">${S.profs.map(x=>`<option value="${esc(x.id)}" ${x.id===p.profId?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label>`}
   <p class="small muted" style="grid-column:1/-1;margin:0">A cliente recebe a sugestão no app e pode aceitar ou recusar.</p>
   <div class="row" style="grid-column:1/-1"><button class="btn">Enviar sugestão</button><button type="button" class="btn ghost" data-close>Voltar</button></div></form>`,()=>{
     $('#fSg').onsubmit=e=>{e.preventDefault();const sg={data:$('#gDt').value,hora:$('#gHr').value,profId:$('#gPr').value};
-      const c=ocupado(sg.profId,sg.data,sg.hora,p.dur);
+      const multi=itensPed(p).length>1,cs=multi?conflitosPed(p,sg.data,sg.hora):(c=>c?[{it:{profId:sg.profId},c}]:[])(ocupado(sg.profId,sg.data,sg.hora,p.dur));
       const fim=()=>{save('pedidos',{...p,status:'sugerido',sugestao:sg,sugestaoAceita:false,respondido:Date.now(),por:meNome()});closeM();
-        avisar({...p,...sg},'Sugestão enviada','sugestao')};
-      if(c)confirma(`${(prof(sg.profId)||{}).nome} já tem ${c.cliente} às ${c.hora}. Sugerir mesmo assim?`,fim);else fim()};
+        avisar({...p,...sg,combo:multi?comboTxt(p,sg.hora):''},'Sugestão enviada','sugestao')};
+      if(cs.length)confirma(cs.map(({it,c})=>`${(prof(it.profId)||{}).nome} já tem ${c.cliente} às ${c.hora}.`).join(' ')+' Sugerir mesmo assim?',fim);else fim()};
   });
 }
 const pedBar=()=>{const n=S.pedidos.filter(p=>p.status==='pendente').length;return n?`<button class="pedbar" data-goto="pedidos"><span class="pbn">${n}</span> pedido${n>1?'s':''} de cliente esperando resposta <span style="margin-left:auto">›</span></button>`:''};

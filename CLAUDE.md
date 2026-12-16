@@ -32,6 +32,11 @@ O repositório antigo `Brunolemosxd/mural-salao` tem uma cópia dos mesmos arqui
 ## Funcionalidades já feitas (index.html)
 Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = concluir/remarcar/cancelar, pagamento), Pedidos do app da cliente (aceitar/sugerir/recusar), Clientes, Serviços (toda a equipe edita), Painel (resumo, caixa, comissões, equipe, Dados da Empresa com % de perfil), WhatsApp com mensagem pronta + link do Google Maps, feriados nacionais/RS com pergunta na véspera, avisos de fim do teste/plano (7 dias e último dia), backup em arquivo + lembrete semanal, lembrete do horário para a cliente no dia anterior (card no Mural com WhatsApp pronto; `ags.lembrado`), PIN da gerência criado no primeiro acesso, botão verde "Ajuda" no topo (WhatsApp `SUPORTE_WHATS`), faixa VIP no topo com os dias restantes (só gerência), tema de Natal de 1/dez a 6/jan (desliga tocando no ícone do usuário no topo; `localStorage salaoMural_natal`).
 
+## Vários serviços num pedido
+- Cliente escolhe 1 a 6 serviços (toque marca/desmarca, numerados na ordem), escolhe a profissional de cada um (ou "Qualquer") e o app acha horários em sequência, cada serviço na agenda da profissional certa.
+- Pedido com mais de 1 serviço tem `itens: [{servicoId, servico, profId, ini (min depois do início), dur, valor}]`; `servico` = nomes com " + ", `dur`/`valor` = totais, `profId` = do 1º. Pedido de 1 serviço continua sem `itens`.
+- Ao aceitar, cria um `ag` por item com `grupo` (= id do pedido), `item` (índice) e `combo` (texto "08:00 Escova (Ana) + …", aparece no Mural, nas ações e no WhatsApp). Lembrete do dia anterior: um por pacote. Remarcar/cancelar oferecem mover/cancelar o pacote todo.
+
 ## Galeria de trabalhos
 - Equipe: Serviços › "📸 Fotos dos trabalhos" › Postar foto (corta quadrado e comprime no celular; escolhe profissional, serviço e legenda; se aparece o rosto, exige "A cliente autorizou"). Máx. 30 por profissional (a mais antiga sai). Apaga: a própria profissional ou a gerência. Sem nuvem fica em `S.galeria` (localStorage).
 - Cliente: "Nossos trabalhos" na tela inicial e tela `galeria` (filtro por profissional e por serviço, grade de 4, foto grande com "💖 Quero esse" → já abre o horário com o serviço e a profissional).

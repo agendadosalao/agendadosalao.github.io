@@ -80,7 +80,7 @@ function criaRobo({ db, fcm }) {
     }
     const pd = await base.collection('pedidos').doc(ref).get();
     if (!pd.exists) return 'pedido sumiu';
-    const p = pd.data(), prof = nomeProf(s, p.profId), quando = fmt(p.data, p.hora);
+    const p = pd.data(), prof = Array.isArray(p.itens) && p.itens.length > 1 ? '' : nomeProf(s, p.profId), quando = fmt(p.data, p.hora);
     if (tipo === 'pedido') {
       if (p.status !== 'pendente') return 'já respondido';
       return envia(await equipe(sid, por), p.sugestaoAceita ? '✅ Cliente aceitou o horário sugerido' : '📅 Novo pedido de horário',
@@ -126,7 +126,7 @@ function criaRobo({ db, fcm }) {
       for (const d of q.docs) {
         const p = d.data();
         if (p.status !== 'aceito') continue;
-        const prof = nomeProf(s, p.profId);
+        const prof = Array.isArray(p.itens) && p.itens.length > 1 ? '' : nomeProf(s, p.profId);
         n += await envia(await cliente(sd.id, p.clienteUid), `⏰ Amanhã às ${p.hora}: ${p.servico}`,
           `${prof ? 'Com ' + prof + ' · ' : ''}${s.nome}. Te esperamos!`, SITE + '/' + encodeURIComponent(sd.id), 'lemb-' + d.id);
       }
