@@ -36,6 +36,11 @@ Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = conclu
 - Equipe: Serviços › "📸 Fotos dos trabalhos" › Postar foto (corta quadrado e comprime no celular; escolhe profissional, serviço e legenda; se aparece o rosto, exige "A cliente autorizou"). Máx. 30 por profissional (a mais antiga sai). Apaga: a própria profissional ou a gerência. Sem nuvem fica em `S.galeria` (localStorage).
 - Cliente: "Nossos trabalhos" na tela inicial e tela `galeria` (filtro por profissional e por serviço, grade de 4, foto grande com "💖 Quero esse" → já abre o horário com o serviço e a profissional).
 
+## Notificações no celular (Web Push, grátis)
+- `sw.js` (raiz) recebe as notificações (Firebase Cloud Messaging). Chave pública `PUSH_VAPID` no `index.html` e no `cliente.html`; vazia = tudo desligado.
+- Equipe: card "🔔 Ative as notificações" no Mural (e botão no ícone do usuário). Token em `saloes/{sid}/push/{DEV}`. Cliente: "Me avise" depois de pedir horário; token em `saloes/{sid}/pushCli/{uid}`.
+- Os apps gravam `fila/{id}` `{sid, tipo: pedido|cancelou|resposta|urgente, ref, ts, por}`. O robô `push/enviar.js` roda no GitHub Actions (`.github/workflows/notificacoes.yml`, a cada 5 min; 21h UTC = lembrete do dia seguinte para a cliente), monta a mensagem, envia e apaga da fila. Segredo `FIREBASE_SA` (JSON da conta de serviço) no GitHub. iPhone só com o app na tela inicial (iOS 16.4+).
+
 ## Cobranças (admin.html)
 - Planos: Individual (1 prof.) R$ 24,90/mês ou R$ 249/ano · Salão (até 3) R$ 39,90 ou R$ 399 · Salão maior (4+) R$ 59,90 ou R$ 599. Preços editáveis no painel.
 - Pix do dono em `cobranca/config` (só admin; também guardado no localStorage do aparelho). A chave NÃO fica no código.

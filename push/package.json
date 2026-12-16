@@ -1,0 +1,8 @@
+{
+  "name": "agenda-notificacoes",
+  "private": true,
+  "description": "Robô que envia as notificações do app (roda no GitHub Actions)",
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

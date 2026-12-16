@@ -182,6 +182,7 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
 .li a,.wa{color:var(--ok);font-weight:700;text-decoration:none}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:16px}
 .gal{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.gal button{padding:0;border:0;background:var(--blush);aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer}.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.pushC{border:2px solid var(--rose);background:var(--blush,#fff0f5);margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 .kpi b{display:block;font-family:"Playfair Display",Georgia,serif;font-size:30px;line-height:1.1}
 .kpi.big{background:var(--rose);color:#fff;border:0}.kpi.big .muted{color:#ffe1ec}
@@ -320,6 +321,8 @@ const FIREBASE_CONFIG = {
   appId: "1:860418941061:web:0c3708fcc88205793689ec"
 };
 const SALAO_ID = "meu-salao";
+/* Chave pública de notificações (Firebase › Configurações do projeto › Cloud Messaging › Certificados push da Web). Vazia = notificações desligadas. */
+const PUSH_VAPID = "";
 /* WhatsApp do suporte (aparece no topo do Painel para tirar dúvidas). Só números, com DDD. */
 const SUPORTE_WHATS = "51994791774";
 </script>
@@ -384,8 +387,38 @@ let fb=null;
 function espelho(o,apagar){if(!fb)return;const r=fb.collection('ocupados').doc(o.id);if(apagar||['cancelado','faltou'].includes(o.status))r.delete();else r.set({id:o.id,profId:o.profId,data:o.data,hora:o.hora,dur:+o.dur||30})}
 let pubT;function publicar(){if(!fb)return;clearTimeout(pubT);pubT=setTimeout(()=>{const c=S.config;fb.collection('publico').doc('info').set({nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats||'',endereco:c.endereco||'',diasEsp:diasEspFuturos(),aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos.map(s=>({id:s.id,nome:s.nome,preco:+s.preco||0,dur:+s.dur||30})),profs:S.profs.map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func||''}))})},800)}
 function save(col,o){
-  if(fb){fb.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)));if(col==='ags')espelho(o);if(col==='servicos'||col==='profs')publicar();return}
+  if(fb){
+    if(col==='pedidos'){const a=S.pedidos.find(x=>x.id===o.id);if(['aceito','sugerido','recusado','cancelado_salao'].includes(o.status)&&(!a||a.status!==o.status||a.data!==o.data||a.hora!==o.hora||JSON.stringify(a.sugestao||null)!==JSON.stringify(o.sugestao||null)))filaAviso('resposta',o.id)}
+    if(col==='avisos'&&o.tipo==='Urgente'&&!S.avisos.some(x=>x.id===o.id))filaAviso('urgente',o.id);fb.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)));if(col==='ags')espelho(o);if(col==='servicos'||col==='profs')publicar();return}
   const i=S[col].findIndex(x=>x.id===o.id); if(i<0)S[col].push(o);else S[col][i]=o; persist(); render();
+}
+/* ---------- notificações no celular (o robô do GitHub lê a fila e envia) ---------- */
+function filaAviso(tipo,ref){if(!PUSH_VAPID||!fb||!dbG)return;setTimeout(()=>dbG.collection('fila').add({sid:SID,tipo,ref,ts:Date.now(),por:DEV}).catch(()=>{}),1500)}
+const ehIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushSuporta=()=>'serviceWorker' in navigator&&'Notification' in window&&'PushManager' in window;
+const pushPerm=()=>pushSuporta()?Notification.permission:'';
+let pushFeito=false;
+async function ativaPush(pedir){
+  if(!PUSH_VAPID||!fb||!pushSuporta())return false;
+  try{
+    if(pedir&&Notification.permission!=='granted'&&(await Notification.requestPermission())!=='granted'){toast('Notificações não ativadas');render();return false}
+    if(Notification.permission!=='granted')return false;
+    if(!firebase.messaging)await load('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-messaging-compat.js');
+    const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+    const t=await firebase.messaging(firebase.app()).getToken({vapidKey:PUSH_VAPID,serviceWorkerRegistration:reg});
+    if(!t)return false;
+    await fb.collection('push').doc(DEV).set({token:t,quem:ME?(isG()?'g':ME.id):'',nome:ME?meNome():'',ts:Date.now()});
+    pushFeito=true;return true;
+  }catch(e){if(pedir)toast('Não foi possível ativar as notificações');return false}
+}
+function pushCard(){
+  if(!PUSH_VAPID||!fb)return'';
+  let nao=false;try{nao=localStorage.getItem('salaoMural_pushNao')==='1'}catch(e){}
+  if(nao)return'';
+  if(ehIOS&&!standalone)return`<div class="card pushC"><b>🔔 Notificações no iPhone</b><p class="small" style="margin:6px 0 10px">Para o celular avisar quando chegar pedido de horário, primeiro coloque o app na tela inicial (Compartilhar › Adicionar à Tela de Início) e abra por lá.</p><button class="btn ghost" data-pushnao>Entendi</button></div>`;
+  const pm=pushPerm();if(!pm||pm==='granted')return'';
+  if(pm==='denied')return`<div class="card pushC"><b>🔕 Notificações bloqueadas</b><p class="small" style="margin:6px 0 10px">Para receber avisos de pedidos, libere nas configurações do celular: Configurações › Apps › Chrome › Notificações (ou toque no cadeado ao lado do endereço).</p><button class="btn ghost" data-pushnao>Ok</button></div>`;
+  return`<div class="card pushC"><b>🔔 Ative as notificações neste celular</b><p class="small" style="margin:6px 0 10px">O celular avisa quando chega <b>pedido de horário</b>, quando a cliente cancela e quando tem <b>aviso urgente</b>, mesmo com o app fechado.</p><div class="row"><button class="btn" data-pushsim>Ativar</button><button class="btn ghost" data-pushnao>Agora não</button></div></div>`;
 }
 function del(col,id){
   if(fb){fb.collection(col).doc(id).delete();if(col==='ags')espelho({id},true);if(col==='servicos'||col==='profs')publicar();return}
@@ -494,7 +527,7 @@ function render(){
   aplicaLogo();
   if(!ME){$('#login').classList.remove('hide');$('#app').classList.add('hide');renderLogin();return}
   if(ME&&ME.tipo==='p'&&profBloq(ME.id)){ME=null;try{localStorage.removeItem(SKEY)}catch(e){}$('#loginMsg').textContent='Seu plano não permite mais profissionais. Fale com a gerência.';render();return}
-  batida();
+  batida();if(fb&&!pushFeito&&PUSH_VAPID&&pushPerm()==='granted'){pushFeito=true;ativaPush(false)}
   $('#login').classList.add('hide');$('#app').classList.remove('hide');
   setLogo(S.config.logo||rootFoto);$('#hNome').textContent=S.config.nome;$('#susp').classList.toggle('hide',!fb||salaoAtivo);
   $('#meNome').textContent=meNome();$('#meAv').textContent=meNome()[0];$('#meAv').style.background=meCor();
@@ -524,7 +557,7 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
   const p=$('#pill');p.classList.remove('brilho');void p.offsetWidth;p.classList.add('brilho');
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)faiscas(ic);
   try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}tab=b.dataset.tab;try{history.replaceState(null,'','#'+tab)}catch(err){}render();scrollTo(0,0)});
-$('#meBtn').addEventListener('click',()=>modal('Sair?',`<p>Você está como <b>${esc(meNome())}</b>.</p>${epocaNatal()?`<button class="btn ghost" id="natalTg" style="width:100%;margin-bottom:12px">🎄 Tema de Natal: ${natalLigado()?'ligado · desligar':'desligado · ligar'}</button>`:''}<div class="row"><button class="btn" id="sairOk">Sair</button><button class="btn ghost" data-close>Ficar</button></div>`,()=>{const tg=$('#natalTg');if(tg)tg.onclick=()=>{closeM();setNatal(!natalLigado())};$('#sairOk').onclick=()=>{ME=null;try{localStorage.removeItem(SKEY)}catch(e){};closeM();render()}}));
+$('#meBtn').addEventListener('click',()=>modal('Sair?',`<p>Você está como <b>${esc(meNome())}</b>.</p>${epocaNatal()?`<button class="btn ghost" id="natalTg" style="width:100%;margin-bottom:12px">🎄 Tema de Natal: ${natalLigado()?'ligado · desligar':'desligado · ligar'}</button>`:''}${PUSH_VAPID&&fb&&pushSuporta()?(pushPerm()==='granted'?'<p class="small muted" style="text-align:center">🔔 Notificações ativadas neste celular</p>':`<button class="btn ghost" data-pushsim data-close style="width:100%;margin-bottom:12px">🔔 Ativar notificações neste celular</button>`):''}<div class="row"><button class="btn" id="sairOk">Sair</button><button class="btn ghost" data-close>Ficar</button></div>`,()=>{const tg=$('#natalTg');if(tg)tg.onclick=()=>{closeM();setNatal(!natalLigado())};$('#sairOk').onclick=()=>{ME=null;try{localStorage.removeItem(SKEY)}catch(e){};closeM();render()}}));
 const exTag=()=>S.config.exemplo?'<p class="small muted">Dados de exemplo — apague em Painel › Dados da Empresa quando for usar de verdade.</p>':'';
 
 /* ---------- MURAL ---------- */
@@ -546,6 +579,7 @@ function vMural(){
   $('#view').innerHTML=`
   <div class="sec-h"><h2>Mural da equipe</h2><span class="muted">${esc(fmtD(t))}</span></div>
   ${natalCard()}
+  ${pushCard()}
   ${pedBar()}
   ${lembCard()}
   ${exTag()}
@@ -1286,6 +1320,8 @@ $('#view').addEventListener('click',e=>{
   else if(b=c('[data-galp]')){galP=b.dataset.galp;render()}
   else if(b=c('[data-foto]')){const f=S.galeria.find(x=>x.id===b.dataset.foto);if(f)verFoto(f)}
   else if(c('#novaFoto')){const i=$('#galIn');i.value='';i.click()}
+  else if(c('[data-pushsim]')){ativaPush(true).then(ok=>{if(ok){toast('Notificações ativadas 🔔');render()}})}
+  else if(c('[data-pushnao]')){try{localStorage.setItem('salaoMural_pushNao','1')}catch(err){}render()}
   else if(c('#novoSv'))svForm();else if(b=c('[data-sv]'))svForm(S.servicos.find(x=>x.id===b.dataset.sv));
   else if(b=c('[data-pok]')){const p=S.pedidos.find(x=>x.id===b.dataset.pok);if(p)aceitarPed(p)}
   else if(b=c('[data-psug]')){const p=S.pedidos.find(x=>x.id===b.dataset.psug);if(p)sugerirPed(p)}

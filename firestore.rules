@@ -33,6 +33,18 @@ service cloud.firestore {
       allow read: if logado() && exists(/databases/$(database)/documents/membros/$(request.auth.uid));
     }
 
+    // Fila de notificações: os apps pedem, o robô do GitHub (conta de serviço) envia e apaga
+    match /fila/{id} {
+      allow create: if logado()
+        && request.resource.data.keys().hasOnly(['sid','tipo','ref','ts','por'])
+        && request.resource.data.sid is string && request.resource.data.ref is string
+        && (
+          (request.resource.data.tipo in ['pedido','cancelou']
+            && get(/databases/$(database)/documents/saloes/$(request.resource.data.sid)/pedidos/$(request.resource.data.ref)).data.clienteUid == request.auth.uid)
+          || (request.resource.data.tipo in ['resposta','urgente'] && membro(request.resource.data.sid))
+        );
+    }
+
     match /membros/{uid} {
       allow read: if logado() && (request.auth.uid == uid || admin());
       allow write: if admin();
@@ -51,6 +63,14 @@ service cloud.firestore {
       match /ocupados/{id} {
         allow read: if true;
         allow write: if membro(sid) && ativo(sid);
+      }
+
+      // Celular da cliente para receber notificações (cada cliente só mexe no dela)
+      match /pushCli/{uid} {
+        allow read, delete: if logado() && request.auth.uid == uid;
+        allow create, update: if logado() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['token','ts'])
+          && request.resource.data.token is string && request.resource.data.token.size() < 400;
       }
 
       // Pedidos de agendamento feitos pelo app da cliente
