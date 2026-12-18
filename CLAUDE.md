@@ -32,6 +32,10 @@ O repositório antigo `Brunolemosxd/mural-salao` tem uma cópia dos mesmos arqui
 ## Funcionalidades já feitas (index.html)
 Mural (urgente em destaque, "ciente"), Agenda por profissional (segurar = concluir/remarcar/cancelar, pagamento), Pedidos do app da cliente (aceitar/sugerir/recusar), Clientes, Serviços (toda a equipe edita), Painel (resumo, caixa, comissões, equipe, Dados da Empresa com % de perfil), WhatsApp com mensagem pronta + link do Google Maps, feriados nacionais/RS com pergunta na véspera, avisos de fim do teste/plano (7 dias e último dia), backup em arquivo + lembrete semanal, lembrete do horário para a cliente no dia anterior (card no Mural com WhatsApp pronto; `ags.lembrado`), PIN da gerência criado no primeiro acesso, botão verde "Ajuda" no topo (WhatsApp `SUPORTE_WHATS`), faixa VIP no topo com os dias restantes (só gerência), tema de Natal de 1/dez a 6/jan (desliga tocando no ícone do usuário no topo; `localStorage salaoMural_natal`).
 
+## Tema Barbearia
+- `meta/config.tema` = `''` (salão rosé) ou `'barbearia'` (preto/creme, vermelho couro, latão, títulos em Oswald maiúsculo e faixa de poste de barbeiro `.poste` no topo). Escolhe em Painel › Dados da Empresa (cartões "🌸 Salão / 💈 Barbearia") ou no painel do dono ao criar o salão (`#nTm`).
+- CSS: `:root[data-tema=barbearia]{…}` troca as variáveis em `index.html` e `cliente.html`. `aplicaTema()` põe `data-tema` no `<html>` e guarda no localStorage (`salaoMural_tema` / `clienteSalao_tema_{sid}`) para não piscar. Vai para a cliente por `publico/info.tema`. No WhatsApp, 💖 vira 💈.
+
 ## Vários serviços num pedido
 - Cliente escolhe 1 a 6 serviços (toque marca/desmarca, numerados na ordem), escolhe a profissional de cada um (ou "Qualquer") e o app acha horários em sequência, cada serviço na agenda da profissional certa.
 - Pedido com mais de 1 serviço tem `itens: [{servicoId, servico, profId, ini (min depois do início), dur, valor}]`; `servico` = nomes com " + ", `dur`/`valor` = totais, `profId` = do 1º. Pedido de 1 serviço continua sem `itens`.

@@ -10,10 +10,20 @@
 <meta name="theme-color" content="#7a1f4a">
 <meta name="apple-mobile-web-app-title" content="Agendar">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Oswald:wght@500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbf0f3,#1c1116);--card:light-dark(#fff,#2a1920);--ink:light-dark(#2b1521,#f7e6ec);--mute:light-dark(#8a6474,#c29aab);--line:light-dark(#f0d6df,#3e2630);--berry:light-dark(#7a1f4a,#4a1230);--rose:light-dark(#d0457a,#f06b9c);--blush:light-dark(#fde3ec,#3a1d2a);--gold:light-dark(#b07d3c,#e0b071);--ok:#2f8a5b;--bad:light-dark(#c2362f,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* ---------- tema Barbearia (preto, creme, couro e latão) ---------- */
+:root[data-tema=barbearia]{--bg:light-dark(#f1ebe1,#0f0d0c);--card:light-dark(#fffcf6,#1b1816);--ink:light-dark(#1b1613,#f2e9da);--mute:light-dark(#7a6c5d,#a99b88);--line:light-dark(#e1d5c3,#332d27);--berry:light-dark(#17120f,#070605);--rose:light-dark(#9a2a22,#c9483a);--blush:light-dark(#efe2cf,#2a201a);--gold:light-dark(#a87a32,#d9a956)}
+:root[data-tema=barbearia] :is(h1,h2,h3){font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;letter-spacing:.02em}
+:root[data-tema=barbearia] .poste{display:block}
+header.h{position:relative}.poste{position:absolute;left:0;right:0;bottom:0;display:none;height:9px;background:repeating-linear-gradient(-45deg,#b3261e 0 12px,#f4ede2 12px 24px,#1f3a6b 24px 36px,#f4ede2 36px 48px);box-shadow:inset 0 1px 0 #0004,inset 0 -1px 0 #0004}
+:root[data-tema=barbearia] header.h{background:radial-gradient(circle at 88% -20%,#4a3420,transparent 55%),linear-gradient(180deg,#1d1713,#0b0908)}
+:root[data-tema=barbearia] header.h h1{text-transform:uppercase;color:#f3e4c4;letter-spacing:.05em}
+:root[data-tema=barbearia] #logoSalao{border-color:#d9a956}
+:root[data-tema=barbearia] .dia.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}:root[data-tema=barbearia] .dia.on span{color:var(--gold)}
+:root[data-tema=barbearia] .opt.on,:root[data-tema=barbearia] .opt:hover{border-color:var(--gold)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Playfair Display",Georgia,serif;line-height:1.1;margin:0}
@@ -79,7 +89,7 @@ label.l{display:grid;gap:5px;font-size:14px;font-weight:500;margin-bottom:12px}
 .lbX{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:26px;cursor:pointer}
 footer{text-align:center;padding:0 16px 30px}footer a{color:var(--mute);font-size:13px}
 </style>
-<header class="h"><div class="in"><button class="back hide" id="voltar" aria-label="Voltar">‹</button><img id="logoSalao" class="hide" alt=""><h1 id="nomeSalao">Carregando…</h1></div><div class="steps hide" id="steps"><i></i><i></i><i></i><i></i></div></header>
+<header class="h"><div class="poste"></div><div class="in"><button class="back hide" id="voltar" aria-label="Voltar">‹</button><img id="logoSalao" class="hide" alt=""><h1 id="nomeSalao">Carregando…</h1></div><div class="steps hide" id="steps"><i></i><i></i><i></i><i></i></div></header>
 <main id="tela"><p class="muted">Carregando o salão…</p></main>
 <footer id="rod"></footer>
 <div id="lb" class="hide"></div>
@@ -136,7 +146,7 @@ function lerLocal(){
   let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!S||!S.config){info=null;erro='local';return}
   const c=Object.assign({abre:8,fecha:20,dias:[1,2,3,4,5,6],aceitaPedidos:true,whats:''},S.config);
-  info={nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats,endereco:c.endereco||'',diasEsp:c.diasEsp||{},aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos||[],profs:(S.profs||[]).map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func}))};
+  info={nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats,endereco:c.endereco||'',diasEsp:c.diasEsp||{},aceitaPedidos:c.aceitaPedidos!==false,tema:c.tema||'',servicos:S.servicos||[],profs:(S.profs||[]).map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func}))};
   ocup=(S.ags||[]).filter(a=>!['cancelado','faltou'].includes(a.status)).map(a=>({profId:a.profId,data:a.data,hora:a.hora,dur:a.dur}));
   gal=S.galeria||[];
   peds={};(S.pedidos||[]).forEach(p=>{if(me.pedidos.includes(p.id))peds[p.id]=p});
@@ -224,7 +234,11 @@ function proxDias(){const out=[],d=new Date();for(let i=0;out.length<21&&i<60;i+
 
 /* ---------- telas ---------- */
 const PASSO={servico:1,prof:2,hora:3,dados:4};
+function aplicaTema(t){t=t==='barbearia'?'barbearia':'';const r=document.documentElement;if((r.dataset.tema||'')!==t){if(t)r.dataset.tema=t;else delete r.dataset.tema}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t?'#17120f':'#7a1f4a';try{localStorage.setItem('clienteSalao_tema_'+me.salao,t)}catch(e){}}
+try{aplicaTema(localStorage.getItem('clienteSalao_tema_'+me.salao)||'')}catch(e){}
 function desenha(){
+  if(info)aplicaTema(info.tema);
   const nome=info?info.nome:(erro==='codigo'||tela==='codigo'?'Agendar no salão':'Carregando…');
   $('#nomeSalao').textContent=nome;document.title=info?'Agendar · '+info.nome:'Agendar no salão';
   $('#voltar').classList.toggle('hide',!PASSO[tela]&&tela!=='galeria');

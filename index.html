@@ -13,10 +13,23 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Oswald:wght@500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbf0f3,#1c1116);--card:light-dark(#fff,#2a1920);--ink:light-dark(#2b1521,#f7e6ec);--mute:light-dark(#8a6474,#c29aab);--line:light-dark(#f0d6df,#3e2630);--berry:light-dark(#7a1f4a,#4a1230);--rose:light-dark(#d0457a,#f06b9c);--blush:light-dark(#fde3ec,#3a1d2a);--gold:light-dark(#b07d3c,#e0b071);--ok:light-dark(#2f8a5b,#6fd19c);--bad:light-dark(#c2362f,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* ---------- tema Barbearia (preto, creme, couro e latão) ---------- */
+:root[data-tema=barbearia]{--bg:light-dark(#f1ebe1,#0f0d0c);--card:light-dark(#fffcf6,#1b1816);--ink:light-dark(#1b1613,#f2e9da);--mute:light-dark(#7a6c5d,#a99b88);--line:light-dark(#e1d5c3,#332d27);--berry:light-dark(#17120f,#070605);--rose:light-dark(#9a2a22,#c9483a);--blush:light-dark(#efe2cf,#2a201a);--gold:light-dark(#a87a32,#d9a956)}
+:root[data-tema=barbearia] :is(h1,h2,h3){font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;letter-spacing:.02em}
+:root[data-tema=barbearia] .poste{display:block}
+header.top{position:relative}.poste{position:absolute;left:0;right:0;bottom:0;display:none;height:9px;background:repeating-linear-gradient(-45deg,#b3261e 0 12px,#f4ede2 12px 24px,#1f3a6b 24px 36px,#f4ede2 36px 48px);box-shadow:inset 0 1px 0 #0004,inset 0 -1px 0 #0004}
+:root[data-tema=barbearia] header.top{background:radial-gradient(circle at 88% -20%,#4a3420,transparent 55%),linear-gradient(180deg,#1d1713,#0b0908);border-bottom:1px solid #d9a95633}
+:root[data-tema=barbearia] header.top h1{text-transform:uppercase;color:#f3e4c4;letter-spacing:.06em}
+:root[data-tema=barbearia] #login{background:radial-gradient(circle at 20% 0%,#5a3a22,transparent 55%),radial-gradient(circle at 100% 100%,#3a1512,transparent 50%),#0d0b0a}
+:root[data-tema=barbearia] #login h1{text-transform:uppercase;letter-spacing:.06em;color:#f3e4c4}
+:root[data-tema=barbearia] #loginMsg{color:#f0c98a}
+:root[data-tema=barbearia] #loginLogo{border-color:#d9a956}
+:root[data-tema=barbearia] #pill{background:linear-gradient(135deg,#7d1f19,#b3372c 55%,#d9a956);box-shadow:0 4px 14px #9a2a2255}
+:root[data-tema=barbearia] .card,:root[data-tema=barbearia] .kpi{border-color:var(--line)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 h1,h2,h3{font-family:"Playfair Display",Georgia,serif;line-height:1.1;margin:0}
@@ -117,7 +130,7 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
 .sec-h h2{font-size:32px}
 </style>
 <div id="app" class="hide">
-  <header class="top"><div class="luzes" id="luzes"></div><div class="in">
+  <header class="top"><div class="poste"></div><div class="luzes" id="luzes"></div><div class="in">
     <span class="logoW"><img id="hLogo" class="hide" alt=""><i class="gorro" aria-hidden="true"></i></span>
     <h1 id="hNome">Mural do Salão</h1>
     <span class="sync" id="sync">Neste aparelho</span>
@@ -187,6 +200,10 @@ nav.bot .lb{transition:transform .25s}nav.bot button.on .lb{transform:translateY
 .pit .pck{width:24px;height:24px;border-radius:50%;background:#2fb08a;color:#fff;display:grid;place-items:center;font-weight:700;flex:none;font-size:13px}
 .pit.fora{opacity:.75;border-style:dashed}.pit.fora .pck{background:var(--bad,#c2362f)}.pit.fora .nm{text-decoration:line-through}
 .combo{color:var(--berry,#7a1f4a);font-weight:600}
+.temas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.tema{display:grid;gap:8px;padding:10px;border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;text-align:center}
+.tema.on{border-color:var(--rose);box-shadow:0 0 0 3px color-mix(in srgb,var(--rose) 25%,transparent)}
+.tsw{position:relative;display:block;height:54px;border-radius:10px;overflow:hidden}
 .pushC{border:2px solid var(--rose);background:var(--blush,#fff0f5);margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 .kpi b{display:block;font-family:"Playfair Display",Georgia,serif;font-size:30px;line-height:1.1}
@@ -387,10 +404,14 @@ S.config=Object.assign({abre:8,fecha:20,aceitaPedidos:true,dias:[1,2,3,4,5,6],wh
 let SID=SALAO_ID;
 if(novoS)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 addEventListener('storage',e=>{if(e.key===KEY&&!fb&&e.newValue){try{const n=JSON.parse(e.newValue);COLS.forEach(c=>n[c]=n[c]||[]);n.config=Object.assign({},S.config,n.config);S=n;render()}catch(err){}}});
+/* tema: '' (salão rosé) ou 'barbearia' — escolhido em Painel › Dados da Empresa */
+function aplicaTema(t){t=t==='barbearia'?'barbearia':'';const r=document.documentElement;if((r.dataset.tema||'')!==t){if(t)r.dataset.tema=t;else delete r.dataset.tema}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t?'#17120f':'#7a1f4a';try{localStorage.setItem('salaoMural_tema',t)}catch(e){}}
+try{aplicaTema(localStorage.getItem('salaoMural_tema')||S.config.tema)}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let fb=null;
 function espelho(o,apagar){if(!fb)return;const r=fb.collection('ocupados').doc(o.id);if(apagar||['cancelado','faltou'].includes(o.status))r.delete();else r.set({id:o.id,profId:o.profId,data:o.data,hora:o.hora,dur:+o.dur||30})}
-let pubT;function publicar(){if(!fb)return;clearTimeout(pubT);pubT=setTimeout(()=>{const c=S.config;fb.collection('publico').doc('info').set({nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats||'',endereco:c.endereco||'',diasEsp:diasEspFuturos(),aceitaPedidos:c.aceitaPedidos!==false,servicos:S.servicos.map(s=>({id:s.id,nome:s.nome,preco:+s.preco||0,dur:+s.dur||30})),profs:S.profs.map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func||''}))})},800)}
+let pubT;function publicar(){if(!fb)return;clearTimeout(pubT);pubT=setTimeout(()=>{const c=S.config;fb.collection('publico').doc('info').set({nome:c.nome,abre:c.abre,fecha:c.fecha,dias:c.dias,whats:c.whats||'',endereco:c.endereco||'',diasEsp:diasEspFuturos(),aceitaPedidos:c.aceitaPedidos!==false,tema:c.tema||'',servicos:S.servicos.map(s=>({id:s.id,nome:s.nome,preco:+s.preco||0,dur:+s.dur||30})),profs:S.profs.map(p=>({id:p.id,nome:p.nome,cor:p.cor,func:p.func||''}))})},800)}
 function save(col,o){
   if(fb){
     if(col==='pedidos'){const a=S.pedidos.find(x=>x.id===o.id);if(['aceito','sugerido','recusado','cancelado_salao'].includes(o.status)&&(!a||a.status!==o.status||a.data!==o.data||a.hora!==o.hora||JSON.stringify(a.sugestao||null)!==JSON.stringify(o.sugestao||null)))filaAviso('resposta',o.id)}
@@ -529,7 +550,7 @@ const IC={pedidos:'<path d="M4 13h4l2 3h4l2-3h4M4 13l2-8h12l2 8v6H4z" fill="none
 let tab=['mural','agenda','pedidos','clientes','servicos','painel'].includes(location.hash.slice(1))?location.hash.slice(1):'mural';
 let dia=hoje(),fProf='todas',sub='resumo',per='mes',busca='',corSel=0,tipoSel='Recado';
 function render(){
-  aplicaLogo();
+  aplicaLogo();if(metaPronto)aplicaTema(S.config.tema);
   if(!ME){$('#login').classList.remove('hide');$('#app').classList.add('hide');renderLogin();return}
   if(ME&&ME.tipo==='p'&&profBloq(ME.id)){ME=null;try{localStorage.removeItem(SKEY)}catch(e){}$('#loginMsg').textContent='Seu plano não permite mais profissionais. Fale com a gerência.';render();return}
   batida();if(fb&&!pushFeito&&PUSH_VAPID&&pushPerm()==='granted'){pushFeito=true;ativaPush(false)}
@@ -714,7 +735,7 @@ function agForm(a){
 /* ---------- toque longo: concluir / remarcar / cancelar ---------- */
 const mapsLink=e=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e);
 const comoChegar=()=>S.config.endereco?`\n\n📍 ${S.config.nome} — ${S.config.endereco}\nComo chegar: ${mapsLink(S.config.nome+', '+S.config.endereco)}`:'';
-function waMsg(a,tipo){return waMsg0(a,tipo)+comoChegar()}
+function waMsg(a,tipo){const m=waMsg0(a,tipo)+comoChegar();return S.config.tema==='barbearia'?m.replace(/💖/g,'💈'):m}
 function waMsg0(a,tipo){const p=prof(a.profId)||{},nm=(a.cliente||'').split(' ')[0],q=`${fmtD(a.data)} às ${a.hora}`,s=a.combo?a.combo:`${a.servico} com ${p.nome||''}`;
   if(tipo==='remarcado')return`Olá ${nm}! Seu horário no ${S.config.nome} foi remarcado para ${q} — ${s}. Qualquer dúvida é só chamar 💖`;
   if(tipo==='sugestao')return`Olá ${nm}! Recebemos seu pedido no ${S.config.nome}. Aquele horário não vai dar, mas podemos ${q} — ${s}. Pode aceitar pelo app ou responder aqui 💖`;
@@ -1288,16 +1309,18 @@ function perfilForm(){
      <div class="row"><label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">Escolher logo<input id="eLogo" type="file" accept="image/*" class="hide"></label>${logo?'<button type="button" class="btn ghost" id="eLogoX">Remover</button>':''}</div></div>
    <label class="l" style="grid-column:1/-1">Nome do salão<input id="eN" value="${esc(c.nome)}" required maxlength="60"></label>
    <label class="l" style="grid-column:1/-1">Tipo de negócio<input id="eT" value="${esc(c.tipo||'Salão de beleza')}" maxlength="60" placeholder="Salão de beleza, esmalteria, barbearia…"></label>
+   <div class="l" style="grid-column:1/-1">Tema do app<div class="temas" id="eTema"><button type="button" class="tema ${c.tema!=='barbearia'?'on':''}" data-tm=""><span class="tsw" style="background:linear-gradient(135deg,#7a1f4a,#d0457a 60%,#fde3ec)"></span>🌸 Salão</button><button type="button" class="tema ${c.tema==='barbearia'?'on':''}" data-tm="barbearia"><span class="tsw" style="background:linear-gradient(135deg,#0b0908,#3a2c1e 45%,#d9a956)"><i class="poste" style="display:block;position:absolute;left:0;right:0;bottom:0"></i></span>💈 Barbearia</button></div><span class="small muted">Muda as cores do app da equipe e do app de agendamento das clientes.</span></div>
    <label class="l" style="grid-column:1/-1">Endereço (vai no WhatsApp com o link do Google Maps)<input id="eE" maxlength="160" placeholder="Rua, número, bairro, cidade" value="${esc(c.endereco||'')}"></label>
    <label class="l">WhatsApp do salão<input id="eW" type="tel" inputmode="numeric" maxlength="15" placeholder="(51) 99999-9999" value="${esc(maskTel(c.whats))}"></label>
    <label class="l">Instagram<input id="eI" maxlength="40" placeholder="@seusalao" value="${esc(c.instagram||'')}"></label>
    <div class="row" style="grid-column:1/-1"><button class="btn">Salvar</button><button type="button" class="btn ghost" data-close>Fechar</button></div></form>`,()=>{
-    const w=$('#eW');w.oninput=()=>{w.value=maskTel(w.value)};
+    const w=$('#eW');w.oninput=()=>{w.value=maskTel(w.value)};let tema=c.tema==='barbearia'?'barbearia':'';
+    $('#eTema').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;tema=b.dataset.tm;[...$('#eTema').children].forEach(x=>x.classList.toggle('on',x===b));aplicaTema(tema);if(tema&&!/barb/i.test($('#eT').value))$('#eT').value='Barbearia'};
     $('#eLogo').onchange=async()=>{const f=$('#eLogo').files[0];if(!f)return;try{logo=await reduzImg(f);$('#eLogoV').innerHTML=`<img src="${logo}" alt="">`}catch(err){toast('Não deu para ler essa imagem')}};
     if($('#eLogoX'))$('#eLogoX').onclick=()=>{logo='';$('#eLogoV').innerHTML=rootFoto?`<img src="${esc(rootFoto)}" alt="">`:'Sem logo'};
     $('#fEmp').onsubmit=e=>{e.preventDefault();const wn=w.value.replace(/\D/g,'');if(wn&&wn.length<10){toast('WhatsApp incompleto');return}
       let ig=$('#eI').value.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/$/,'');if(ig&&!ig.startsWith('@'))ig='@'+ig;
-      Object.assign(S.config,{nome:$('#eN').value.trim(),tipo:$('#eT').value.trim(),endereco:$('#eE').value.trim(),whats:wn,instagram:ig,logo});
+      Object.assign(S.config,{nome:$('#eN').value.trim(),tipo:$('#eT').value.trim(),endereco:$('#eE').value.trim(),whats:wn,instagram:ig,logo,tema});
       saveConfig();if(fb)fb.collection('publico').doc('marca').set({foto:logo||rootFoto||''}).catch(()=>{});
       closeM();toast('Dados da empresa salvos')};
   });

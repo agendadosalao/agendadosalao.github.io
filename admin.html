@@ -101,6 +101,7 @@ details.card>summary{cursor:pointer;font-weight:700;font-size:17px;list-style:no
       <label>E-mail da dona <span class="small muted">(opcional)</span><input id="nE" type="email" inputmode="email" autocapitalize="off" placeholder="nome@gmail.com" autocomplete="off"></label>
       <label>Plano inicial<select id="nP" style="font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)"><option value="teste">Teste grátis de 14 dias</option><option value="pago">Já pago</option></select></label>
       <label>Plano escolhido<select id="nPk"></select></label>
+      <label>Tema do app<select id="nTm" style="font-size:16px;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)"><option value="">🌸 Salão de beleza (rosé)</option><option value="barbearia">💈 Barbearia (preto e dourado)</option></select></label>
       <label>Pago / teste até <span class="small muted">(vazio = 14 dias)</span><input id="nV" type="date"></label>
       <button class="btn" id="nBt">Criar salão</button>
     </form>
@@ -378,7 +379,9 @@ $('#fN').addEventListener('submit',async e=>{e.preventDefault();
     await db.collection('membros').doc(uid).set({salaoId:cod,email,criado:Date.now()});
     await db.collection('saloes').doc(cod).set({nome,email,contato,emailDona,senha,uid,versao:1,ativo:true,vence,plano,pacote,ciclo:'mes',valor:preco(pacote,'mes'),criado:Date.now()});
     await db.collection('saloes').doc(cod).collection('publico').doc('login').set({email});
-    await db.collection('saloes').doc(cod).collection('publico').doc('info').set({nome,abre:8,fecha:20,dias:[1,2,3,4,5,6],whats:'',aceitaPedidos:true,servicos:[],profs:[]});
+    const tema=$('#nTm').value==='barbearia'?'barbearia':'';
+    await db.collection('saloes').doc(cod).collection('publico').doc('info').set({nome,abre:8,fecha:20,dias:[1,2,3,4,5,6],whats:'',aceitaPedidos:true,tema,servicos:[],profs:[]});
+    if(tema)await db.collection('saloes').doc(cod).collection('meta').doc('config').set({nome,tema,tipo:'Barbearia'},{merge:true});
     e.target.reset();$('#nS').value=senha6();delete $('#nC').dataset.mexeu;toast('Salão criado!');
     setTimeout(()=>boasVindas(cod,senha,{nome,contato,plano,vence}),400);
   }catch(err){toast(err.code==='codigo'?'Esse código já existe':err.code==='auth/email-already-in-use'?'Esse código já tem conta':err.code==='auth/weak-password'?'Senha fraca: use 6 ou mais caracteres':'Não foi possível criar: '+(err.code||'erro'))}
